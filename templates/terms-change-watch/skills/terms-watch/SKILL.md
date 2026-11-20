@@ -43,7 +43,8 @@ before step 2.
 
 5. **Compare clause by clause.** Line up each clause of the earlier text with the live one, by its heading and words,
    not its number (a clause that moved from 7 to 8 with the same text is noise). Keep what `LEGAL-TEXT.md` counts;
-   drop its noise and list it in `noise_ignored` in a few words. The last run's quotes settle only the clauses they
+   drop its noise and list it in `noise_ignored` in a few words of your own that quote nothing ("6.1 spelling fix",
+   "7 and 8 renumbered, same text"). The last run's quotes settle only the clauses they
    hold: for the rest, use the vendor's history or an archive.
    - No earlier text at all (no earlier run's quote, no history, no capture in range): the page is `no_baseline`. When
      the page itself names what it changed (a "we updated Section 7" banner, a summary of changes), add one entry for it

@@ -1,0 +1,6 @@
+# Applied with these parameters (POST /v2/templates/website-change-tracker/apply). Live: no pages are handed to the run.
+parameters:
+  pages: ["https://linear.app/pricing", "https://www.notion.com/pricing"]
+  company: "a project-tracking startup"
+  lookback_days: 7
+# The run starts with this input, checked against the template's input schema; prompt.md is its content.

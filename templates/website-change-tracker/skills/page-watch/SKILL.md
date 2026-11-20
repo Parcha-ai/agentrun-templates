@@ -65,7 +65,8 @@ you saw carries over to the next run except your answer, which the next schedule
    annually"`), where the before came from (`last_run` or `archive`, with the capture's URL and date), the date you saw the
    change, the effective date only when the page states one, and `so_what`: one line on what it means for the reader's
    company ("For <company>: ..."), or for a team watching that site. Label a vendor's own claims as claims. No figure
-   the pages do not show: no totals you worked out (20 seats x $49), only the page's own prices. At most 8
+   the pages do not show: no totals, differences or percentages you worked out (20 seats x $49, "$10 more", "20%
+   higher"), only the page's own prices, in `so_what` and `report_markdown` too. At most 8
    changes, the most consequential first; merge minor related ones.
 
 7. **Answer** with one fenced `json` block matching the output schema. `report_markdown`:
