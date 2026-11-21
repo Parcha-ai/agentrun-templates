@@ -7,4 +7,4 @@ input:
   sources: ["https://nodejs.org/en/blog"]
   lookback_days: 14
 ---
-Report what changed on the topic below with your field-monitor skill.
+Report what changed on the topic below.

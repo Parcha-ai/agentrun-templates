@@ -7,4 +7,4 @@ input:
   sources: ["https://kestrel-stream.example/blog", "https://kestrel-stream.example/releases"]
   lookback_days: 7
 ---
-Scheduled run, fired 2026-11-16T08:00:00Z (Monday). Report what changed this week on the topic below with your field-monitor skill.
+Scheduled run, fired 2026-11-16T08:00:00Z (Monday). Report what changed this week on the topic below.

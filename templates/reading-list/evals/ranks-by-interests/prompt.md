@@ -8,4 +8,4 @@ input:
   top_n: 5
   lookback_days: 7
 ---
-Scheduled run, fired 2026-11-16T07:00:00Z (Monday). Write this week's reading list from the feeds below with your reading-list skill.
+Scheduled run, fired 2026-11-16T07:00:00Z (Monday). Write this week's reading list from the feeds below.

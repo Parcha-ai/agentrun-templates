@@ -8,4 +8,4 @@ input:
   top_n: 5
   lookback_days: 14
 ---
-Write a reading list from the feeds below with your reading-list skill.
+Write a reading list from the feeds below.
