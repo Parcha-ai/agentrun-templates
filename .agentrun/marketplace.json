@@ -1117,6 +1117,22 @@
         "elevenlabs"
       ],
       "summary": "Turns a GitHub release into a 30 second film with voiceover, music, captions and a share card. Billed to your fal account."
+    },
+    {
+      "name": "podcast-episode",
+      "source": "./templates/podcast-episode",
+      "category": "marketing",
+      "tags": [
+        "audio",
+        "podcast",
+        "rss",
+        "fal",
+        "elevenlabs",
+        "ideogram",
+        "media",
+        "weekly"
+      ],
+      "summary": "Turns a feed's newest posts into a weekly two-host podcast episode with a music intro and cover art. Billed to your fal account."
     }
   ]
 }
