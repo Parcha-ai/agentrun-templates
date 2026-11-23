@@ -135,7 +135,10 @@ saved into the run's files. Each message carries an `Input:` json block: `feed_u
 
    Without the sting, part 1 starts at 0. If it answers `processing`, follow it with `wait_for_jobs`.
 7. **Save every file** with `web_save`: `media/part-n.mp3`, `media/sting.mp3`, `media/cover.png` (the extension from
-   its `content_type`), and the episode's `video_url` as `media/episode.mp4`.
+   its `content_type`), and the episode's `video_url` as `media/episode.mp4`. A file is saved when `web_save`
+   answers `ok`. Its `duration_s` may differ from the length the join used (`file_size` ÷ 16): that is not a failed
+   step and the episode stays `saved`; when they differ by more than two seconds, give both in the report, and
+   say the episode may have gaps or cut-offs there.
 8. **Answer** with exactly one fenced `json` block that meets the output schema, and nothing after it.
    `fal_cost_usd` per step from the rates and the units that ran, never the plan's: `dialogue` is the characters of
    every `text` you sent in the parts, added up, ÷ 1000 × its rate (count each part's texts when you send it and
