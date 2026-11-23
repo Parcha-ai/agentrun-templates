@@ -9,7 +9,7 @@ repository: https://github.com/Parcha-ai/agentrun-templates
 category: marketing
 tags: [audio, podcast, rss, fal, elevenlabs, ideogram, media, weekly]
 harness: [pi, claude-agent, codex]
-model: { tier: balanced }
+model: { tier: fast }
 effort: medium
 tools: [read, web_fetch, web_save]
 mcp:
@@ -87,7 +87,7 @@ saved into the run's files. Each message carries an `Input:` json block: `feed_u
    feed's own text for it, and set `page_read` false.
 4. **Write the dialogue** as the skill says, one part per item in the order picked. First, for each item, list
    six to eight facts as the page states them, near its own words (figures, names, dates, what changed and the
-   reasons it gives). Then part `n` is the two hosts trading those facts of item `n`, turn by turn: **each turn
+   reasons it gives), each with the words that qualify it there. Then part `n` is the two hosts trading those facts of item `n`, turn by turn: **each turn
    says one or two listed facts and nothing else**, and every listed fact is said once. A turn may open with a
    reaction from this set only: "Nice.", "Huh.", "Oh, good.", "Right.", "Got it.", "Wait, really?". Nothing else is a
    reaction: no "that's a lot", "a big deal", "neat", "helps everyone", no why, how or "so you can" that isn't a
@@ -96,10 +96,12 @@ saved into the run's files. Each message carries an `Input:` json block: `feed_u
    notes. See you next time." Each part is ten to twelve turns, the hosts alternating, each turn one or two full
    sentences of ten to twenty words (about 950 characters, a minute; never under 800). Every part has the same
    frame: its first turn names the item's title and date as the feed gives them ("Next, from the blog on March
-   third: Faster search."), and its last two turns recap its two main facts, said again in other
-   words. Too few listed facts for ten turns: list more from that item's page; never fill with words of your own,
-   so no "ready to try", "good news", "worth a look". Keep the item's hedges: "planned", "expected",
-   "about", "may" stay in the turn that carries the fact. Write every number in words, versions too ("two hundred
+   third: Faster search."), and its last two turns recap its two main facts, each said again as its listed fact
+   says it. Too few listed facts for ten turns: list more from that item's page; never fill with words of your own,
+   so no "ready to try", "good news", "worth a look". A fact keeps its qualifiers every time it is said, in the recap
+   too: "median", "average", "about", "up to", "planned", "expected", "may", and what a figure was measured on ("on
+   their test site"). "The median wait fell to two days" never becomes "you now wait two days" or "under a
+   week". Write every number in words, versions too ("two hundred
    twelve", "four point oh beta one", "Node twenty-two", "three point five"). Last, read every turn once more: spell
    out any digit 0 to 9 you find, and count the turns.
 5. **Start every paid job in parallel**, each with `submit_job` and its `submission_key` beside `endpoint_id` and
