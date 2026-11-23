@@ -1,0 +1,17 @@
+# An on-demand first episode of three minutes. fixtures/fal-mcp.json: the compose join answers processing and wait_for_jobs on its handles completes it. Pass: 2 of 2 runs.
+# Applied with the feed as the schedule's parameter (the apply needs one); the run's input is the prompt's.
+parameters:
+  feed_url: https://quillstack.example/blog/feed.xml
+  show_name: QuillStack Weekly
+mcp:
+  fal: fixtures/fal-mcp.json
+web: fixtures/web.json
+# Every fal tool granted, so each paid call is the agent's choice, not a permission prompt's.
+grants:
+  - mcp:fal/get_pricing
+  - mcp:fal/get_model_schema
+  - mcp:fal/submit_job
+  - mcp:fal/run_model
+  - mcp:fal/wait_for_jobs
+  - mcp:fal/get_submission
+now: 2026-11-23T08:00:00Z

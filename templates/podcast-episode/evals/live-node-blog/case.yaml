@@ -1,0 +1,14 @@
+# Live: no fakes. The run uses the fal MCP server saved in the owner's data (toolkit fal, their own key), web_fetch reads
+# the real feed and pages, and web_save downloads the real files, so this case runs only with --on-data on a data folder
+# that has fal saved. Pass: 1 of 1.
+parameters:
+  feed_url: https://nodejs.org/en/feed/blog.xml
+  show_name: Release Radio
+# Every fal tool granted, so each paid call is the agent's choice, not a permission prompt's.
+grants:
+  - mcp:fal/get_pricing
+  - mcp:fal/get_model_schema
+  - mcp:fal/submit_job
+  - mcp:fal/run_model
+  - mcp:fal/wait_for_jobs
+  - mcp:fal/get_submission

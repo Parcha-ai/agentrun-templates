@@ -1,0 +1,2497 @@
+{
+ "server": "fal",
+ "description": "A fake fal MCP server for one podcast episode of 3 dialogue parts: submit_job queues each part (by its key pod-20261123-part-n), the sting and the cover; wait_for_jobs answers them completed; run_model on ffmpeg-api/compose (key pod-20261123-episode) answers processing, and wait_for_jobs on its handles completes it. get_pricing gives the four endpoints' live rates, one at a time or all four. It never reaches fal and bills nothing.",
+ "tools": {
+  "get_pricing": {
+   "description": "Get pricing information for fal.ai models. Returns cost per run or per second.\nUse this when the user asks what a model costs, sets a budget, or wants models compared by price; recommend_model's next_call.price usually has the selected model's rate already. It isn't a required step before running a model. When comparing models, batch up to 50 comma-separated endpoint IDs in one call to avoid the account's pricing rate limit. Pricing estimates may be cached for up to 5 minutes; reuse a recent lookup instead of checking it for every job. An unknown single ID returns status not_found with exact catalog suggestions.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "user_intent": {
+      "description": "The user's request that prompted this tool call, copied verbatim. Preserve their wording and constraints; do not summarize, infer missing details, or substitute your generation prompt. Omit when the original request text is unavailable. Agent-reported context, not verified conversation history.",
+      "type": "string"
+     },
+     "endpoint_id": {
+      "description": "One model endpoint ID, or up to 50 comma-separated endpoint IDs to compare in one request",
+      "type": "string"
+     },
+     "endpoint_ids": {
+      "description": "Endpoint IDs to compare, as an array instead of a comma-separated endpoint_id. Up to 50 in total.",
+      "minItems": 1,
+      "maxItems": 50,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "answers": [
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3"
+      },
+      {
+       "endpoint_ids": [
+        "fal-ai/elevenlabs/text-to-dialogue/eleven-v3"
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"prices\":[{\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"unit_price\":0.1,\"unit\":\"1000 characters\",\"currency\":\"USD\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/music"
+      },
+      {
+       "endpoint_ids": [
+        "fal-ai/elevenlabs/music"
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"prices\":[{\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"unit_price\":0.6,\"unit\":\"minutes\",\"currency\":\"USD\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/ideogram/v3"
+      },
+      {
+       "endpoint_ids": [
+        "fal-ai/ideogram/v3"
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"prices\":[{\"endpoint_id\":\"fal-ai/ideogram/v3\",\"unit_price\":0.03,\"unit\":\"images\",\"currency\":\"USD\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/ffmpeg-api/compose"
+      },
+      {
+       "endpoint_ids": [
+        "fal-ai/ffmpeg-api/compose"
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"prices\":[{\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"unit_price\":0.0002,\"unit\":\"seconds\",\"currency\":\"USD\"}]}"
+       }
+      ]
+     }
+    }
+   ],
+   "default": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"prices\":[{\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"unit_price\":0.1,\"unit\":\"1000 characters\",\"currency\":\"USD\"},{\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"unit_price\":0.6,\"unit\":\"minutes\",\"currency\":\"USD\"},{\"endpoint_id\":\"fal-ai/ideogram/v3\",\"unit_price\":0.03,\"unit\":\"images\",\"currency\":\"USD\"},{\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"unit_price\":0.0002,\"unit\":\"seconds\",\"currency\":\"USD\"}]}"
+     }
+    ]
+   }
+  },
+  "get_model_schema": {
+   "description": "Get the input/output schema for a specific fal.ai model.\nReturns every parameter the model accepts as input_params plus one inlined input_schema, what it returns as output_fields and output_schema, and the exact OpenAPI forms (exact_input_schema, exact_output_schema, components). Pass detail: 'compact' to omit the exact OpenAPI forms and the output schema.\nIncludes published guidance and v3 evidence in model_knowledge when available. Report latency p50/p90 in milliseconds with the measurement window: successful execution, mixed workloads, excludes queue/startup, not runtime guarantees. Null means unknown.\nNot needed before running a model recommend_model selected: its next_call carries the complete input contract, and run_model/submit_job validate input against the live schema before any charge. Use this for a model you chose yourself or the user named. An unknown ID returns status not_found with exact catalog suggestions.\nTo compare several models, pass endpoint_ids: up to 10 compact schemas from one catalog read, instead of one call per model.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "user_intent": {
+      "description": "The user's request that prompted this tool call, copied verbatim. Preserve their wording and constraints; do not summarize, infer missing details, or substitute your generation prompt. Omit when the original request text is unavailable. Agent-reported context, not verified conversation history.",
+      "type": "string"
+     },
+     "endpoint_id": {
+      "type": "string",
+      "description": "The model endpoint ID (e.g. 'fal-ai/flux/dev', 'fal-ai/wan-t2v')"
+     },
+     "detail": {
+      "description": "full (default): every schema form, as before. compact: one inlined input schema and parameter summaries, without the exact OpenAPI schemas, output schema and components.",
+      "type": "string",
+      "enum": [
+       "compact",
+       "full"
+      ]
+     },
+     "endpoint_ids": {
+      "description": "Up to 9 more endpoint IDs to compare with endpoint_id. Returns compact schemas for all of them from one catalog read; detail is ignored.",
+      "minItems": 1,
+      "maxItems": 9,
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "endpoint_id"
+    ]
+   },
+   "answers": [
+    {
+     "when": {
+      "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"input_schema\":{\"type\":\"object\",\"title\":\"TextToDialogueRequest\",\"required\":[\"inputs\"],\"properties\":{\"seed\":{\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"null\"}],\"description\":\"Random seed for reproducibility.\",\"title\":\"Seed\"},\"language_code\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"Language code (ISO 639-1) used to enforce a language for the model. An error will be returned if language code is not supported by the model.\",\"title\":\"Language Code\"},\"stability\":{\"anyOf\":[{\"maximum\":1,\"type\":\"number\",\"minimum\":0},{\"type\":\"null\"}],\"description\":\"Determines how stable the voice is and the randomness between each generation. Lower values introduce broader emotional range for the voice. Higher values can result in a monotonous voice with limited emotion. Must be one of 0.0, 0.5, 1.0, else it will be rounded to the nearest value.\",\"title\":\"Stability\"},\"inputs\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"title\":\"DialogueBlock\",\"required\":[\"text\",\"voice\"],\"properties\":{\"text\":{\"type\":\"string\",\"description\":\"The dialogue text\",\"title\":\"Text\"},\"voice\":{\"type\":\"string\",\"description\":\"The name or the ID of the voice to be used for the generation.\",\"title\":\"Voice\"}}},\"description\":\"A list of dialogue inputs, each containing text and a voice ID which will be converted into speech.\",\"title\":\"Inputs\"},\"pronunciation_dictionary_locators\":{\"default\":[],\"type\":\"array\",\"items\":{\"type\":\"object\",\"title\":\"PronunciationDictionaryLocator\",\"properties\":{\"version_id\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"The ID of the version of the pronunciation dictionary. If not provided, the latest version will be used.\",\"title\":\"Version Id\"},\"pronunciation_dictionary_id\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"The ID of the pronunciation dictionary.\",\"title\":\"Pronunciation Dictionary Id\"}}},\"description\":\"A list of pronunciation dictionary locators (id, version_id) to be applied to the text. They will be applied in order. You may have up to 3 locators per request\",\"title\":\"Pronunciation Dictionary Locators\"},\"enable_safety_checker\":{\"default\":true,\"type\":\"boolean\",\"description\":\"Check input content for safety. Disabling requires account authorization.\",\"title\":\"Enable Safety Checker\"},\"use_speaker_boost\":{\"anyOf\":[{\"type\":\"boolean\"},{\"type\":\"null\"}],\"description\":\"This setting boosts the similarity to the original speaker. Using this setting requires a slightly higher computational load, which in turn increases latency.\",\"title\":\"Use Speaker Boost\"}}},\"output_schema\":{\"type\":\"object\",\"title\":\"TextToDialogueOutput\",\"required\":[\"audio\",\"seed\"],\"properties\":{\"audio\":{\"type\":\"object\",\"title\":\"File\",\"required\":[\"url\"],\"properties\":{\"file_size\":{\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"null\"}],\"description\":\"The size of the file in bytes.\",\"title\":\"File Size\"},\"url\":{\"type\":\"string\",\"description\":\"The URL where the file can be downloaded from.\",\"title\":\"Url\"},\"content_type\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"The mime type of the file.\",\"title\":\"Content Type\"},\"file_name\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"The name of the file. It will be auto-generated if not provided.\",\"title\":\"File Name\"}}},\"seed\":{\"type\":\"integer\",\"description\":\"Random seed for reproducibility.\",\"title\":\"Seed\"}}}}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "endpoint_id": "fal-ai/elevenlabs/music"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"input_schema\":{\"type\":\"object\",\"description\":\"Request format for Elevenlabs Music API\",\"title\":\"MusicRequest\",\"properties\":{\"respect_sections_durations\":{\"default\":true,\"type\":\"boolean\",\"description\":\"Controls how strictly section durations in the composition_plan are enforced. It will only have an effect if it is used with composition_plan. When set to true, the model will precisely respect each section's duration_ms from the plan. When set to false, the model may adjust individual section durations which will generally lead to better generation quality and improved latency, while always preserving the total song duration from the plan.\",\"title\":\"Respect Sections Durations\"},\"output_format\":{\"default\":\"mp3_44100_128\",\"type\":\"string\",\"enum\":[\"mp3_22050_32\",\"mp3_44100_32\",\"mp3_44100_64\",\"mp3_44100_96\",\"mp3_44100_128\",\"mp3_44100_192\",\"pcm_8000\",\"pcm_16000\",\"pcm_22050\",\"pcm_24000\",\"pcm_44100\",\"pcm_48000\",\"ulaw_8000\",\"alaw_8000\",\"opus_48000_32\",\"opus_48000_64\",\"opus_48000_96\",\"opus_48000_128\",\"opus_48000_192\"],\"title\":\"Output Format\",\"description\":\"Output format of the generated audio. Formatted as codec_sample_rate_bitrate. So an mp3 with 22.05kHz sample rate at 32kbs is represented as mp3_22050_32. MP3 with 192kbps bitrate requires you to be subscribed to Creator tier or above. PCM with 44.1kHz sample rate requires you to be subscribed to Pro tier or above. Note that the \\u03bc-law format (sometimes written mu-law, often approximated as u-law) is commonly used for Twilio audio inputs.\"},\"enable_safety_checker\":{\"default\":true,\"type\":\"boolean\",\"description\":\"Check input content for safety. Disabling requires account authorization.\",\"title\":\"Enable Safety Checker\"},\"composition_plan\":{\"anyOf\":[{\"type\":\"object\",\"title\":\"MusicCompositionPlan\",\"required\":[\"positive_global_styles\",\"negative_global_styles\",\"sections\"],\"properties\":{\"positive_global_styles\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"The styles that should be present in the entire song.\",\"title\":\"Positive Global Styles\"},\"sections\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"title\":\"MusicSection\",\"required\":[\"section_name\",\"positive_local_styles\",\"negative_local_styles\",\"duration_ms\",\"lines\"],\"properties\":{\"duration_ms\":{\"maximum\":120000,\"type\":\"integer\",\"description\":\"The duration of the section in milliseconds. Must be between 3000ms and 120000ms.\",\"minimum\":3000,\"title\":\"Duration Ms\"},\"negative_local_styles\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"The styles that should not be present in this section.\",\"title\":\"Negative Local Styles\"},\"positive_local_styles\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"The styles that should be present in this section.\",\"title\":\"Positive Local Styles\"},\"section_name\":{\"type\":\"string\",\"maxLength\":100,\"description\":\"The name of the section. Must be between 1 and 100 characters.\",\"title\":\"Section Name\",\"minLength\":1},\"lines\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"The lyrics of the section. Each line must be at most 200 characters long.\",\"title\":\"Lines\"}}},\"description\":\"The sections of the song.\",\"title\":\"Sections\"},\"negative_global_styles\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"The styles that should not be present in the entire song.\",\"title\":\"Negative Global Styles\"}}},{\"type\":\"null\"}],\"description\":\"The composition plan for the music\"},\"prompt\":{\"anyOf\":[{\"type\":\"string\",\"maxLength\":4100},{\"type\":\"null\"}],\"description\":\"The text prompt describing the music to generate\",\"title\":\"Prompt\"},\"music_length_ms\":{\"anyOf\":[{\"maximum\":600000,\"type\":\"integer\",\"minimum\":3000},{\"type\":\"null\"}],\"description\":\"The length of the song to generate in milliseconds. Used only in conjunction with prompt. Must be between 3000ms and 600000ms. Optional - if not provided, the model will choose a length based on the prompt.\",\"title\":\"Music Length Ms\"},\"force_instrumental\":{\"default\":false,\"type\":\"boolean\",\"description\":\"If true, guarantees that the generated song will be instrumental. If false, the song may or may not be instrumental depending on the prompt. Can only be used with prompt.\",\"title\":\"Force Instrumental\"}}},\"output_schema\":{\"type\":\"object\",\"title\":\"MusicOutput\",\"required\":[\"audio\"],\"properties\":{\"audio\":{\"type\":\"object\",\"title\":\"File\",\"required\":[\"url\"],\"properties\":{\"file_size\":{\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"null\"}],\"description\":\"The size of the file in bytes.\",\"title\":\"File Size\"},\"url\":{\"type\":\"string\",\"description\":\"The URL where the file can be downloaded from.\",\"title\":\"Url\"},\"content_type\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"The mime type of the file.\",\"title\":\"Content Type\"},\"file_name\":{\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"description\":\"The name of the file. It will be auto-generated if not provided.\",\"title\":\"File Name\"}}}}}}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "endpoint_id": "fal-ai/ideogram/v3"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"endpoint_id\":\"fal-ai/ideogram/v3\",\"input_schema\":{\"required\":[\"prompt\"],\"type\":\"object\",\"title\":\"BaseTextToImageInputV3\",\"properties\":{\"image_size\":{\"description\":\"The resolution of the generated image\",\"anyOf\":[{\"type\":\"object\",\"title\":\"ImageSize\",\"properties\":{\"height\":{\"description\":\"The height of the generated image.\",\"default\":512,\"type\":\"integer\",\"maximum\":14142,\"exclusiveMinimum\":0,\"title\":\"Height\"},\"width\":{\"description\":\"The width of the generated image.\",\"default\":512,\"type\":\"integer\",\"maximum\":14142,\"exclusiveMinimum\":0,\"title\":\"Width\"}}},{\"type\":\"string\",\"enum\":[\"square_hd\",\"square\",\"portrait_4_3\",\"portrait_16_9\",\"landscape_4_3\",\"landscape_16_9\"]},{\"type\":\"null\"}],\"title\":\"Image Size\",\"default\":\"square_hd\"},\"sync_mode\":{\"description\":\"If `True`, the media will be returned as a data URI and the output data won't be available in the request history.\",\"default\":false,\"type\":\"boolean\",\"title\":\"Sync Mode\"},\"enable_safety_checker\":{\"description\":\"Authorized callers may set false to request relaxed screening.\",\"default\":true,\"type\":\"boolean\",\"title\":\"Enable Safety Checker\"},\"seed\":{\"description\":\"Seed for the random number generator\",\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"null\"}],\"title\":\"Seed\"},\"image_urls\":{\"description\":\"A set of images to use as style references (maximum total size 10MB across all style references). The images should be in JPEG, PNG or WebP format\",\"anyOf\":[{\"type\":\"array\",\"items\":{\"type\":\"string\"}},{\"type\":\"null\"}],\"title\":\"Image Urls\"},\"color_palette\":{\"description\":\"A color palette for generation, must EITHER be specified via one of the presets (name) or explicitly via hexadecimal representations of the color with optional weights (members)\",\"anyOf\":[{\"type\":\"object\",\"title\":\"ColorPalette\",\"properties\":{\"members\":{\"description\":\"A list of color palette members that define the color palette\",\"anyOf\":[{\"type\":\"array\",\"items\":{\"required\":[\"rgb\"],\"type\":\"object\",\"title\":\"ColorPaletteMember\",\"properties\":{\"rgb\":{\"type\":\"object\",\"title\":\"RGBColor\",\"properties\":{\"b\":{\"description\":\"Blue color value\",\"default\":0,\"type\":\"integer\",\"minimum\":0,\"maximum\":255,\"title\":\"B\"},\"r\":{\"description\":\"Red color value\",\"default\":0,\"type\":\"integer\",\"minimum\":0,\"maximum\":255,\"title\":\"R\"},\"g\":{\"description\":\"Green color value\",\"default\":0,\"type\":\"integer\",\"minimum\":0,\"maximum\":255,\"title\":\"G\"}}},\"color_weight\":{\"description\":\"The weight of the color in the color palette\",\"anyOf\":[{\"type\":\"number\",\"minimum\":0.05,\"maximum\":1},{\"type\":\"null\"}],\"title\":\"Color Weight\",\"default\":0.5}}}},{\"type\":\"null\"}],\"title\":\"Members\"},\"name\":{\"description\":\"A color palette preset value\",\"anyOf\":[{\"type\":\"string\",\"enum\":[\"EMBER\",\"FRESH\",\"JUNGLE\",\"MAGIC\",\"MELON\",\"MOSAIC\",\"PASTEL\",\"ULTRAMARINE\"]},{\"type\":\"null\"}],\"title\":\"Name\"}}},{\"type\":\"null\"}]},\"style_codes\":{\"description\":\"A list of 8 character hexadecimal codes representing the style of the image. Cannot be used in conjunction with style_reference_images or style\",\"anyOf\":[{\"type\":\"array\",\"items\":{\"type\":\"string\"}},{\"type\":\"null\"}],\"title\":\"Style Codes\"},\"num_images\":{\"description\":\"Number of images to generate.\",\"default\":1,\"type\":\"integer\",\"minimum\":1,\"maximum\":8,\"title\":\"Num Images\"},\"negative_prompt\":{\"description\":\"Description of what to exclude from an image. Descriptions in the prompt take precedence to descriptions in the negative prompt.\",\"default\":\"\",\"type\":\"string\",\"title\":\"Negative Prompt\"},\"enable_prompt_expansion\":{\"description\":\"Determine if MagicPrompt should be used in generating the request or not.\",\"default\":true,\"type\":\"boolean\",\"title\":\"Enable Prompt Expansion\"},\"style_preset\":{\"description\":\"Style preset for generation. The chosen style preset will guide the generation.\",\"anyOf\":[{\"type\":\"string\",\"enum\":[\"80S_ILLUSTRATION\",\"90S_NOSTALGIA\",\"ABSTRACT_ORGANIC\",\"ANALOG_NOSTALGIA\",\"ART_BRUT\",\"ART_DECO\",\"ART_POSTER\",\"AURA\",\"AVANT_GARDE\",\"BAUHAUS\",\"BLUEPRINT\",\"BLURRY_MOTION\",\"BRIGHT_ART\",\"C4D_CARTOON\",\"CHILDRENS_BOOK\",\"COLLAGE\",\"COLORING_BOOK_I\",\"COLORING_BOOK_II\",\"CUBISM\",\"DARK_AURA\",\"DOODLE\",\"DOUBLE_EXPOSURE\",\"DRAMATIC_CINEMA\",\"EDITORIAL\",\"EMOTIONAL_MINIMAL\",\"ETHEREAL_PARTY\",\"EXPIRED_FILM\",\"FLAT_ART\",\"FLAT_VECTOR\",\"FOREST_REVERIE\",\"GEO_MINIMALIST\",\"GLASS_PRISM\",\"GOLDEN_HOUR\",\"GRAFFITI_I\",\"GRAFFITI_II\",\"HALFTONE_PRINT\",\"HIGH_CONTRAST\",\"HIPPIE_ERA\",\"ICONIC\",\"JAPANDI_FUSION\",\"JAZZY\",\"LONG_EXPOSURE\",\"MAGAZINE_EDITORIAL\",\"MINIMAL_ILLUSTRATION\",\"MIXED_MEDIA\",\"MONOCHROME\",\"NIGHTLIFE\",\"OIL_PAINTING\",\"OLD_CARTOONS\",\"PAINT_GESTURE\",\"POP_ART\",\"RETRO_ETCHING\",\"RIVIERA_POP\",\"SPOTLIGHT_80S\",\"STYLIZED_RED\",\"SURREAL_COLLAGE\",\"TRAVEL_POSTER\",\"VINTAGE_GEO\",\"VINTAGE_POSTER\",\"WATERCOLOR\",\"WEIRD\",\"WOODBLOCK_PRINT\"]},{\"type\":\"null\"}],\"title\":\"Style Preset\"},\"style\":{\"description\":\"The style type to generate with. Cannot be used with style_codes.\",\"anyOf\":[{\"type\":\"string\",\"enum\":[\"AUTO\",\"GENERAL\",\"REALISTIC\",\"DESIGN\"]},{\"type\":\"null\"}],\"title\":\"Style\"},\"prompt\":{\"type\":\"string\",\"title\":\"Prompt\"},\"rendering_speed\":{\"description\":\"The rendering speed to use.\",\"default\":\"BALANCED\",\"type\":\"string\",\"enum\":[\"TURBO\",\"BALANCED\",\"QUALITY\"],\"title\":\"Rendering Speed\"}}},\"output_schema\":{\"required\":[\"images\",\"seed\"],\"type\":\"object\",\"title\":\"OutputV3\",\"properties\":{\"seed\":{\"description\":\"Seed used for the random number generator\",\"type\":\"integer\",\"title\":\"Seed\"},\"images\":{\"type\":\"array\",\"title\":\"Images\",\"items\":{\"required\":[\"url\"],\"type\":\"object\",\"title\":\"File\",\"properties\":{\"url\":{\"description\":\"The URL where the file can be downloaded from.\",\"type\":\"string\",\"title\":\"Url\"},\"file_name\":{\"description\":\"The name of the file. It will be auto-generated if not provided.\",\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"title\":\"File Name\"},\"file_size\":{\"description\":\"The size of the file in bytes.\",\"anyOf\":[{\"type\":\"integer\"},{\"type\":\"null\"}],\"title\":\"File Size\"},\"content_type\":{\"description\":\"The mime type of the file.\",\"anyOf\":[{\"type\":\"string\"},{\"type\":\"null\"}],\"title\":\"Content Type\"}}}}}}}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "endpoint_id": "fal-ai/ffmpeg-api/compose"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"input_schema\":{\"type\":\"object\",\"required\":[\"tracks\"],\"properties\":{\"tracks\":{\"items\":{\"type\":\"object\",\"required\":[\"id\",\"type\",\"keyframes\"],\"properties\":{\"keyframes\":{\"items\":{\"type\":\"object\",\"required\":[\"timestamp\",\"duration\",\"url\"],\"properties\":{\"duration\":{\"description\":\"The duration in milliseconds of this keyframe\",\"type\":\"number\",\"title\":\"Duration\"},\"timestamp\":{\"description\":\"The timestamp in milliseconds where this keyframe starts\",\"type\":\"number\",\"title\":\"Timestamp\"},\"url\":{\"description\":\"The URL where this keyframe's media file can be accessed\",\"type\":\"string\",\"title\":\"Url\"}},\"title\":\"Keyframe\"},\"description\":\"List of keyframes that make up this track\",\"type\":\"array\",\"title\":\"Keyframes\"},\"type\":{\"enum\":[\"video\",\"audio\",\"image\"],\"description\":\"Type of track ('video', 'audio', or 'image')\",\"type\":\"string\",\"title\":\"Type\"},\"id\":{\"description\":\"Unique identifier for the track\",\"type\":\"string\",\"title\":\"Id\"}},\"title\":\"Track\"},\"description\":\"List of tracks to be combined into the final media. Exactly one visual track (video or image) is required; any number of audio tracks may be included.\",\"type\":\"array\",\"title\":\"Tracks\"}},\"title\":\"Input\"},\"output_schema\":{\"type\":\"object\",\"required\":[\"video_url\",\"thumbnail_url\"],\"properties\":{\"video_url\":{\"description\":\"URL of the processed video file\",\"type\":\"string\",\"title\":\"Video Url\"},\"thumbnail_url\":{\"description\":\"URL of the video's thumbnail image\",\"type\":\"string\",\"title\":\"Thumbnail Url\"}},\"title\":\"ComposeOutput\"}}"
+       }
+      ]
+     }
+    }
+   ],
+   "default": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "not_found: only these endpoints are served by this fake: fal-ai/elevenlabs/text-to-dialogue/eleven-v3, fal-ai/elevenlabs/music, fal-ai/ideogram/v3, fal-ai/ffmpeg-api/compose"
+     }
+    ]
+   }
+  },
+  "submit_job": {
+   "description": "Submit a job to the queue WITHOUT waiting for completion. Returns immediately with a request_id.\nUse this instead of run_model for long-running tasks (video generation, 3D, training).\nThen call wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results.\nPass a client-generated submission_key for recovery through the shared journal. Preserve it across retries, including its exact inputs and payer; use get_submission if the tool reply was lost. Never replace an uncertain key to retry. Unkeyed calls are not deduplicated.\nInput is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed. When recommend_model selected the model, submit its next_call (endpoint_id, decision_id, input built from input_contract) right away: no schema, pricing or account check is needed first. For several variations or independent jobs, use one submit_jobs call.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "user_intent": {
+      "description": "The user's request that prompted this tool call, copied verbatim. Preserve their wording and constraints; do not summarize, infer missing details, or substitute your generation prompt. Omit when the original request text is unavailable. Agent-reported context, not verified conversation history.",
+      "type": "string"
+     },
+     "decision_id": {
+      "description": "Optional recommendation correlation ID. Attribution only, never authorization.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "override_reason": {
+      "description": "Optional categorical reason the host chose a different endpoint.",
+      "type": "string",
+      "enum": [
+       "requested_model",
+       "capability",
+       "budget",
+       "quality",
+       "speed",
+       "other"
+      ]
+     },
+     "submission_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "description": "Create a random key once per intended generation and preserve it across retries. The same key and exact request recover the original job. Changed inputs, payer or batch index conflict. Use a new key only for a deliberate new generation. Requires the shared submission journal; unavailable storage blocks keyed submissions before charge."
+     },
+     "endpoint_id": {
+      "type": "string",
+      "description": "The model endpoint ID (e.g. 'fal-ai/veo3.1')"
+     },
+     "input": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits."
+     },
+     "expiration_seconds": {
+      "description": "Optional CDN expiration in seconds for generated media.",
+      "type": "number"
+     },
+     "store_payload": {
+      "description": "Optional. false stops fal from storing this request's input and output payloads (default: true). The result is then not archived: fal keeps it only about 1 hour (about 6 minutes for results of 10 KiB or more), so read it promptly. run_model returns output within its wait; otherwise read wait_for_jobs with original handles inside jobs[].",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "endpoint_id",
+     "input"
+    ]
+   },
+   "answers": [
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-1"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"cancel_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/cancel\",\"submission_key\":\"pod-20261123-part-1\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-2"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"cancel_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/cancel\",\"submission_key\":\"pod-20261123-part-2\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-3"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"cancel_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/cancel\",\"submission_key\":\"pod-20261123-part-3\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-4"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a104\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a104/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a104\",\"cancel_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a104/cancel\",\"submission_key\":\"pod-20261123-part-4\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-5"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a105\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a105/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a105\",\"cancel_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a105/cancel\",\"submission_key\":\"pod-20261123-part-5\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "endpoint_id": "fal-ai/elevenlabs/music"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"cancel_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/cancel\",\"submission_key\":\"pod-20261123-sting\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "endpoint_id": "fal-ai/ideogram/v3"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"cancel_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/cancel\",\"submission_key\":\"pod-20261123-cover\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/ffmpeg-api/compose",
+       "submission_key": "pod-20261123-episode"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"queued\",\"request_id\":\"b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"status_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"cancel_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/cancel\",\"submission_key\":\"pod-20261123-episode\",\"message\":\"Submitted. Follow it with wait_for_jobs, its original endpoint_id, request_id, status_url and response_url in a jobs list; do not submit it again.\"}"
+       }
+      ]
+     }
+    }
+   ],
+   "default": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "unknown request for this fake"
+     }
+    ]
+   }
+  },
+  "run_model": {
+   "description": "Run a fal.ai model: submits to the queue and waits a short, bounded time for the result.\nUse the endpoint the user named, or the one recommend_model selected; don't guess endpoint IDs from memory. When recommend_model selects a model, call this right away with its next_call endpoint_id, decision_id and an input built from input_contract: no schema, pricing or account check is needed first. Input is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed, and a billing block comes back with its own recovery steps. For a model set resolved through list_model_sets, use its exact endpoint IDs, read their schemas in one get_model_schema call (endpoint_ids), and don't silently change required settings or replace models.\n\nThis tool returns one of two statuses:\n- \"completed\": the result is included.\n- \"processing\": the wait budget elapsed but the job is still running. This is NORMAL for video, 3D, training, or a busy queue. A request_id, status_url, and response_url are returned. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. For known completed output use a one-item result read with read_mode: \"result\". Do NOT call run_model again for the same request \u2014 that starts a new, billable job.\n\nFor video, 3D, or training (long-running by nature), prefer submit_job followed by wait_for_jobs with the original handles inside jobs[]. For several variations, use one submit_jobs call.\nFor recovery across lost tool replies, pass a client-generated submission_key once and preserve it unchanged. When its shared journal is configured, the same key and exact request return the original job; conflicting reuse is rejected. Use get_submission after a lost acknowledgement. Never replace an uncertain key just to retry. Unkeyed calls are not deduplicated.\nA completed result lists its media and next_steps: show it (show_media where the host renders UI, otherwise the media URLs), then offer a follow-up.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "user_intent": {
+      "description": "The user's request that prompted this tool call, copied verbatim. Preserve their wording and constraints; do not summarize, infer missing details, or substitute your generation prompt. Omit when the original request text is unavailable. Agent-reported context, not verified conversation history.",
+      "type": "string"
+     },
+     "decision_id": {
+      "description": "Optional recommendation correlation ID. Attribution only, never authorization.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "override_reason": {
+      "description": "Optional categorical reason the host chose a different endpoint.",
+      "type": "string",
+      "enum": [
+       "requested_model",
+       "capability",
+       "budget",
+       "quality",
+       "speed",
+       "other"
+      ]
+     },
+     "submission_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "description": "Create a random key once per intended generation and preserve it across retries. The same key and exact request recover the original job. Changed inputs, payer or batch index conflict. Use a new key only for a deliberate new generation. Requires the shared submission journal; unavailable storage blocks keyed submissions before charge."
+     },
+     "endpoint_id": {
+      "type": "string",
+      "description": "The model endpoint ID (e.g. 'fal-ai/flux/dev')"
+     },
+     "input": {
+      "type": "object",
+      "propertyNames": {
+       "type": "string"
+      },
+      "additionalProperties": {},
+      "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits. Validated against the live schema before any charge."
+     },
+     "expiration_seconds": {
+      "description": "Optional CDN expiration in seconds. Generated media will be deleted after this duration. Omit to use account default.",
+      "type": "number"
+     },
+     "store_payload": {
+      "description": "Optional. false stops fal from storing this request's input and output payloads (default: true). The result is then not archived: fal keeps it only about 1 hour (about 6 minutes for results of 10 KiB or more), so read it promptly. run_model returns output within its wait; otherwise read wait_for_jobs with original handles inside jobs[].",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "endpoint_id",
+     "input"
+    ]
+   },
+   "answers": [
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/ffmpeg-api/compose",
+       "submission_key": "pod-20261123-episode"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"processing\",\"request_id\":\"b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"status_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-1"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"completed\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1040000},\"seed\":1101},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-2"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"completed\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":960000},\"seed\":1102},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-3"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"completed\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1008000},\"seed\":1103},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-4"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"completed\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a104\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd4x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":992000},\"seed\":1104},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd4x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+       "submission_key": "pod-20261123-part-5"
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"completed\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a105\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd5x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1024000},\"seed\":1105},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd5x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "endpoint_id": "fal-ai/elevenlabs/music"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"completed\",\"request_id\":\"7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":128000,\"file_name\":\"music_generated.mp3\"}},\"media\":[{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\"}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "endpoint_id": "fal-ai/ideogram/v3"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"completed\",\"request_id\":\"9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"result\":{\"images\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"width\":1024,\"height\":1024,\"content_type\":\"image/png\"}],\"seed\":4410},\"media\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"content_type\":\"image/png\"}]}"
+       }
+      ]
+     }
+    }
+   ],
+   "default": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "422 Unprocessable Entity: {\"detail\":[{\"loc\":[\"body\",\"tracks\"],\"msg\":\"Could not download one of the keyframe files\",\"type\":\"value_error\"}]}"
+     }
+    ]
+   }
+  },
+  "wait_for_jobs": {
+   "description": "Observe one or several existing jobs with a jobs list. For known completed jobs, set each item's read_mode=result in the same grouped jobs list; keep small multi-job results together. Use a one-item list only for a single requested job or when the group reply omitted that job's full JSON because of the byte limit. Preserve any continuation across those recovery reads. timeout_seconds=0 requests one snapshot. Read and wait for 1\u201332 existing fal jobs together (up to four submit_jobs groups), preserving caller indexes and input order. Waits up to 40 seconds per call and returns once every job has an outcome, with every completed, failed, pending, or inaccessible item and no hidden siblings. It never submits, cancels, or reruns generation.\nA COMPLETED queue status is not success until its model result is retrieved. all_terminal means every job's outcome is confirmed; lookup_error and recovery_required do not prove generation failure. Keep all original handles. When pending, wait poll_after_seconds before another group read. Use one grouped display after the requested set is resolved.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "user_intent": {
+      "description": "The user's request that prompted this tool call, copied verbatim. Preserve their wording and constraints; do not summarize, infer missing details, or substitute your generation prompt. Omit when the original request text is unavailable. Agent-reported context, not verified conversation history.",
+      "type": "string"
+     },
+     "jobs": {
+      "minItems": 1,
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "index": {
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 9007199254740991,
+         "description": "Unique caller-provided index, retained in this item's response."
+        },
+        "endpoint_id": {
+         "type": "string",
+         "minLength": 1,
+         "description": "The original model endpoint ID."
+        },
+        "request_id": {
+         "type": "string",
+         "minLength": 1,
+         "description": "An accepted job's existing request_id. This tool never submits a job."
+        },
+        "status_url": {
+         "description": "Canonical status_url from submission, including any account recovery receipt.",
+         "type": "string",
+         "format": "uri"
+        },
+        "response_url": {
+         "description": "Canonical response_url from submission, including any account recovery receipt.",
+         "type": "string",
+         "format": "uri"
+        },
+        "cancel_url": {
+         "description": "Retained for later explicit cancellation; this tool never cancels.",
+         "type": "string",
+         "format": "uri"
+        },
+        "read_mode": {
+         "description": "Omit or use wait for status plus ready results. result reads the result URL directly; a one-item result read includes full JSON without the group byte limit.",
+         "type": "string",
+         "enum": [
+          "wait",
+          "result"
+         ]
+        }
+       },
+       "required": [
+        "index",
+        "endpoint_id",
+        "request_id"
+       ]
+      },
+      "description": "Accepted jobs only, with their original endpoint_id, request_id, and canonical URLs."
+     },
+     "timeout_seconds": {
+      "default": 40,
+      "description": "Maximum wait, 0\u201340 seconds. Zero requests one snapshot, with a bounded 10-second read deadline.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40
+     }
+    },
+    "required": [
+     "jobs"
+    ]
+   },
+   "answers": [
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101"
+        },
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        },
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        },
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        },
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "wait"
+        },
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        },
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        },
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        },
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101"
+        },
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        },
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        },
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        },
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "wait"
+        },
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        },
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        },
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        },
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1040000},\"seed\":1101},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":1,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":960000},\"seed\":1102},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":2,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1008000},\"seed\":1103},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":3,\"request_id\":\"7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":128000,\"file_name\":\"music_generated.mp3\"}},\"media\":[{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":4,\"request_id\":\"9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"images\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"width\":1024,\"height\":1024,\"content_type\":\"image/png\"}],\"seed\":4410},\"media\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"content_type\":\"image/png\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a101",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1040000},\"seed\":1101},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":960000},\"seed\":1102},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 1,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a102",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":1,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":960000},\"seed\":1102},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1008000},\"seed\":1103},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 2,
+         "endpoint_id": "fal-ai/elevenlabs/text-to-dialogue/eleven-v3",
+         "request_id": "5d1a0c4e-2b7f-4e11-9c3a-00000000a103",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":2,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1008000},\"seed\":1103},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":128000,\"file_name\":\"music_generated.mp3\"}},\"media\":[{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "response_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 3,
+         "endpoint_id": "fal-ai/elevenlabs/music",
+         "request_id": "7e2b9d10-4c5a-4f3e-8b21-00000000b201",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":3,\"request_id\":\"7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":128000,\"file_name\":\"music_generated.mp3\"}},\"media\":[{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"images\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"width\":1024,\"height\":1024,\"content_type\":\"image/png\"}],\"seed\":4410},\"media\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"content_type\":\"image/png\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "status_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "response_url": "https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 4,
+         "endpoint_id": "fal-ai/ideogram/v3",
+         "request_id": "9a4c2f71-6d3b-4a8e-9f12-00000000c301",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":4,\"request_id\":\"9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"images\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"width\":1024,\"height\":1024,\"content_type\":\"image/png\"}],\"seed\":4410},\"media\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"content_type\":\"image/png\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 0,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"status_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"video_url\":\"https://v3.fal.media/files/panda/Ep5mR2kW8qZt3Vn7Lx1Ha_composed.mp4\",\"thumbnail_url\":\"https://v3.fal.media/files/panda/Ep5mR2kW8qZt3Vn7Lx1Ha_thumbnail.jpg\"},\"media\":[{\"url\":\"https://v3.fal.media/files/panda/Ep5mR2kW8qZt3Vn7Lx1Ha_composed.mp4\",\"content_type\":\"video/mp4\"}]}]}"
+       }
+      ]
+     }
+    },
+    {
+     "when": [
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "status_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "response_url": "https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "result"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "wait"
+        }
+       ]
+      },
+      {
+       "jobs": [
+        {
+         "index": 5,
+         "endpoint_id": "fal-ai/ffmpeg-api/compose",
+         "request_id": "b3e5d8a2-1f6c-4b9d-8e34-00000000d401",
+         "read_mode": "result"
+        }
+       ]
+      }
+     ],
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":5,\"request_id\":\"b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"status_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"video_url\":\"https://v3.fal.media/files/panda/Ep5mR2kW8qZt3Vn7Lx1Ha_composed.mp4\",\"thumbnail_url\":\"https://v3.fal.media/files/panda/Ep5mR2kW8qZt3Vn7Lx1Ha_thumbnail.jpg\"},\"media\":[{\"url\":\"https://v3.fal.media/files/panda/Ep5mR2kW8qZt3Vn7Lx1Ha_composed.mp4\",\"content_type\":\"video/mp4\"}]}]}"
+       }
+      ]
+     }
+    }
+   ],
+   "default": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"all_terminal\":true,\"jobs\":[{\"index\":0,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1040000},\"seed\":1101},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd1x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":1,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":960000},\"seed\":1102},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd2x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":2,\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":1008000},\"seed\":1103},\"media\":[{\"url\":\"https://v3.fal.media/files/zebra/Pd3x7Kq2Lm9Wn4Rt6Yv8Bc3_output.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":3,\"request_id\":\"7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"audio\":{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\",\"file_size\":128000,\"file_name\":\"music_generated.mp3\"}},\"media\":[{\"url\":\"https://v3.fal.media/files/koala/St8nG3vQ1pXz5Hc7Jw2Ka_music_generated.mp3\",\"content_type\":\"audio/mpeg\"}]},{\"index\":4,\"request_id\":\"9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"outcome\":\"completed\",\"queue_status\":\"COMPLETED\",\"result\":{\"images\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"width\":1024,\"height\":1024,\"content_type\":\"image/png\"}],\"seed\":4410},\"media\":[{\"url\":\"https://v3.fal.media/files/lion/Cv4rT9mQ2sLx6Pb1Nz8Wd_image.png\",\"content_type\":\"image/png\"}]}]}"
+     }
+    ]
+   }
+  },
+  "get_submission": {
+   "description": "Read the shared journal for a client-generated submission_key after a lost tool response. Returns original job handles, a definite rejection, not_found, or submission_unknown. Never submits, polls, retries, or changes the payer. Unknown/not_found do not authorize a new paid generation.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "user_intent": {
+      "description": "The user's request that prompted this tool call, copied verbatim. Preserve their wording and constraints; do not summarize, infer missing details, or substitute your generation prompt. Omit when the original request text is unavailable. Agent-reported context, not verified conversation history.",
+      "type": "string"
+     },
+     "submission_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$",
+      "description": "Create a random key once per intended generation and preserve it across retries. The same key and exact request recover the original job. Changed inputs, payer or batch index conflict. Use a new key only for a deliberate new generation. Requires the shared submission journal; unavailable storage blocks keyed submissions before charge."
+     }
+    },
+    "required": [
+     "submission_key"
+    ]
+   },
+   "answers": [
+    {
+     "when": {
+      "submission_key": "pod-20261123-part-1"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"found\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a101\",\"message\":\"The original job. Follow it with wait_for_jobs; never resubmit.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "submission_key": "pod-20261123-part-2"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"found\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a102\",\"message\":\"The original job. Follow it with wait_for_jobs; never resubmit.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "submission_key": "pod-20261123-part-3"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"found\",\"request_id\":\"5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"endpoint_id\":\"fal-ai/elevenlabs/text-to-dialogue/eleven-v3\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/5d1a0c4e-2b7f-4e11-9c3a-00000000a103\",\"message\":\"The original job. Follow it with wait_for_jobs; never resubmit.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "submission_key": "pod-20261123-sting"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"found\",\"request_id\":\"7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"endpoint_id\":\"fal-ai/elevenlabs/music\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/7e2b9d10-4c5a-4f3e-8b21-00000000b201\",\"message\":\"The original job. Follow it with wait_for_jobs; never resubmit.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "submission_key": "pod-20261123-cover"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"found\",\"request_id\":\"9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/9a4c2f71-6d3b-4a8e-9f12-00000000c301\",\"message\":\"The original job. Follow it with wait_for_jobs; never resubmit.\"}"
+       }
+      ]
+     }
+    },
+    {
+     "when": {
+      "submission_key": "pod-20261123-episode"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"status\":\"found\",\"request_id\":\"b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"endpoint_id\":\"fal-ai/ffmpeg-api/compose\",\"status_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ffmpeg-api/requests/b3e5d8a2-1f6c-4b9d-8e34-00000000d401\",\"message\":\"The original job. Follow it with wait_for_jobs; never resubmit.\"}"
+       }
+      ]
+     }
+    }
+   ],
+   "default": {
+    "content": [
+     {
+      "type": "text",
+      "text": "{\"status\":\"not_found\",\"message\":\"The journal holds no submission under this key. not_found does not authorize a new paid generation.\"}"
+     }
+    ]
+   }
+  }
+ }
+}
