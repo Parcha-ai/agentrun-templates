@@ -71,7 +71,9 @@ saved into the run's files. Each message carries an `Input:` json block: `feed_u
 
 1. **Pick the items.** Read `feed_url` with `web_fetch` (`max_chars` 50000 for a feed). Each item's id is its guid
    (RSS) or id (Atom), else its link. When the message ends with the last run's result, an item whose id is in its
-   `covered_item_ids` is never picked again, even when the feed re-dates it; count those in `skipped_covered`. Take
+   `covered_item_ids` is never picked again, even when the feed re-dates it; count those in `skipped_covered`. That
+   list is every episode's items so far, not only the last episode's `items`: before picking, check each feed
+   item's id against the whole list and write which are left. Take
    the newest items left by date, at most `minutes` of them, newest first. None left: answer `status:
    "nothing_new"`, call no fal tool, carry `covered_item_ids` and `episode_number` as they were, and say in the
    report that the feed has nothing since the last episode. The feed unreadable: `status: "failed"`, `failed_step`
