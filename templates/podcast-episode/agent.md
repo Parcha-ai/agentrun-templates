@@ -87,23 +87,28 @@ saved into the run's files. Each message carries an `Input:` json block: `feed_u
    feed's own text for it, and set `page_read` false.
 4. **Write the dialogue** as the skill says, one part per item in the order picked. First, for each item, list
    six to eight facts as the page states them, near its own words (figures, names, dates, what changed and the
-   reasons it gives), each with the words that qualify it there. Then part `n` is the two hosts trading those facts of item `n`, turn by turn: **each turn
-   says one or two listed facts and nothing else**, and every listed fact is said once. A turn may open with a
-   reaction from this set only: "Nice.", "Huh.", "Oh, good.", "Right.", "Got it.", "Wait, really?". Nothing else is a
-   reaction: no "that's a lot", "a big deal", "neat", "helps everyone", no why, how or "so you can" that isn't a
-   listed fact. Part 1's first turn is `host_a` opening the show with its name and episode number (the last run's
-   plus one; 1 with no last run). The last part's last turn is `host_b` saying exactly "The links are in the show
-   notes. See you next time." Each part is ten to twelve turns, the hosts alternating, each turn one or two full
-   sentences of ten to twenty words (about 950 characters, a minute; never under 800). Every part has the same
-   frame: its first turn names the item's title and date as the feed gives them ("Next, from the blog on March
-   third: Faster search."), and its last two turns recap its two main facts, each said again as its listed fact
-   says it. Too few listed facts for ten turns: list more from that item's page; never fill with words of your own,
-   so no "ready to try", "good news", "worth a look". A fact keeps its qualifiers every time it is said, in the recap
-   too: "median", "average", "about", "up to", "planned", "expected", "may", and what a figure was measured on ("on
-   their test site"). "The median wait fell to two days" never becomes "you now wait two days" or "under a
-   week". Write every number in words, versions too ("two hundred
-   twelve", "four point oh beta one", "Node twenty-two", "three point five"). Last, read every turn once more: spell
-   out any digit 0 to 9 you find, and count the turns.
+   reasons it gives), each with the words that qualify it there. Too few: list more from that item's page. Then
+   part `n` is the two hosts trading the listed facts of item `n`, in this order:
+   - **The title turn**: the item's title and date as the feed gives them ("Next, from the blog on March third:
+     Faster search."). Part 1's title turn is `host_a` opening the show first, with its name and episode number
+     (the last run's plus one; 1 with no last run).
+   - **One exchange per listed fact**, every listed fact once: one host asks a short question that names what the
+     fact is about without stating it ("How much faster is search now?", "And the old config files?"),
+     and the other answers with that fact, one or two full sentences. A question claims nothing; an answer says
+     its listed fact and nothing else. An answer may open with a reaction from this set only: "Nice.", "Huh.",
+     "Oh, good.", "Right.", "Got it.", "Wait, really?". Nothing else is a reaction: no "that's a lot", "a big
+     deal", "neat", "helps everyone", no why, how or "so you can" that isn't a listed fact.
+   - **Two recap turns**: its two main facts again, each said as its listed fact says it.
+   - **The last part only**, after its recap: `host_b` saying exactly "The links are in the show notes. See you
+     next time."
+
+   The hosts alternate. A part is thirteen to eighteen turns, about 950 characters (a minute; never under 800, never
+   over 1,800). Never fill with words of your own: no "ready to try", "good news", "worth a look". A fact keeps its
+   qualifiers every time it is said, in an answer and in the recap: "median", "average", "about", "up to",
+   "planned", "expected", "may", and what a figure was measured on ("on their test site"). "The median wait fell
+   to two days" never becomes "you now wait two days" or "under a week". Write every number in words, versions
+   too ("two hundred twelve", "four point oh beta one", "Node twenty-two", "three point five"). Last, read every
+   turn once more: spell out any digit 0 to 9 you find, check each part's order above, and count its turns.
 5. **Start every paid job in parallel**, each with `submit_job` and its `submission_key` beside `endpoint_id` and
    `input` (never inside `input`), in one turn:
    - each part `n` on `fal-ai/elevenlabs/text-to-dialogue/eleven-v3`: `inputs` its turns as `{text, voice}`,
