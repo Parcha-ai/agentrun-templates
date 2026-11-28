@@ -73,6 +73,7 @@ point one"). One or two audio tags for the tone (confident:
 a scene that shows what that part of the script says. Visual metaphors and scenes from the product's world (a
 notebook on a mossy rock, rain on a window, a map unfolding), never the product's screens. **No logos or brand marks,
 no readable text, letters, screens with words or signs, and no people, faces or hands**, whatever the page asks for.
+Choose things that carry no writing: a plain crate and blank parcels, never labeled, tagged, printed or signed ones.
 Describe only what is there, in 25 to 45 words: subject, setting, light, camera move ("slow push-in", "drone
 glide"), mood from `tone`, "cinematic, 16:9". Don't name what to keep out: that goes in the negative prompt.
 
@@ -94,7 +95,9 @@ characters of speech, per minute of music, per second of cut). The plans:
 The plan adds the voiceover (`fal-ai/elevenlabs/tts/eleven-v3`: the script's characters, tags included, ÷ 1000 ×
 rate), a reserve of that same voiceover cost once more for the one re-voice step 6 may need (a re-voice is shorter, so
 the reserve covers it), the music (`fal-ai/elevenlabs/music`: `length` ÷ 60 × rate) and the cut
-(`fal-ai/ffmpeg-api/compose`: `length` × rate). Its `estimated_usd` is all of that, the reserve included, and its
+(`fal-ai/ffmpeg-api/compose`: `length` × rate). Its `estimated_usd` is all of that, the reserve included: add the five parts once, written out
+(clips + voiceover + reserve + music + cut, as in 1.350 + 0.052 + 0.052 + 0.300 + 0.006 = 1.760), and use that one
+total wherever the plan's price is said (`plans`, the report, `error`). Its
 `revoice_reserve_usd` says what the reserve is. The estimate is information for the person: the answer says it up
 front (step "Answer").
 
@@ -147,7 +150,11 @@ of the `waited_ms` each `wait_for_jobs` answers: stop only once it passes 600000
 reads came back pending (a busy queue on fal takes minutes), and treat what is still pending then as failed with its
 request id. Copy each handle exactly as fal returned it,
 character for character: never build, shorten or extend a URL. Never submit a job again: a second submit is a second
-bill. After a lost reply, `get_submission` with the job's key.
+bill. A lost reply (a timeout or a dropped connection after a submit was sent) loses that one job's reply only: every
+submit that answered its handles stands and is followed by them, never looked up. Send the rest of the jobs as planned,
+then `get_submission` once with the lost job's own key, never for a job whose submit answered or one not sent, and
+follow the handles it answers in the one `wait_for_jobs`, at that job's index. `not_found` makes that one step failed,
+as a refused job is (never a new paid job); the other jobs go on.
 
 ## 5. Save every piece
 
