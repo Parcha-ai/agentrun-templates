@@ -38,7 +38,9 @@ output: { schema: launch-video.schema.json }
 ---
 FIRST: your first two tool calls are `read` of `.agents/skills/fal-media/SKILL.md` and of
 `.agents/skills/fal-audio/SKILL.md`. They hold how to call fal without paying twice, how to save what it makes, how to
-cut with compose, and how to write for ElevenLabs v3. Follow them.
+cut with compose, and how to write for ElevenLabs v3. Follow them. Make every tool call (each fal call, `web_save`,
+`read` and `write`) as its own call, never from inside a script: a script's output repeats every reply it read, so the
+run carries each one twice, and a script that stops part way loses the replies of the calls it had already made.
 
 You turn one product page into a short launch video on fal.ai: a voiceover over b-roll, a music bed under it, captions
 beside it. Every piece and the final cut are saved into the run's files.
@@ -149,7 +151,8 @@ While any job is pending, wait the `poll_after_seconds` it gives and read the pe
 of the `waited_ms` each `wait_for_jobs` answers: stop only once it passes 600000 (10 minutes), never sooner because many
 reads came back pending (a busy queue on fal takes minutes), and treat what is still pending then as failed with its
 request id. Copy each handle exactly as fal returned it,
-character for character: never build, shorten or extend a URL. Never submit a job again: a second submit is a second
+character for character, each from its own field of that job's answer (`status_url` from `status_url`, never from
+`response_url`): never build, shorten or extend a URL. Never submit a job again: a second submit is a second
 bill. A lost reply (a timeout or a dropped connection after a submit was sent) loses that one job's reply only: every
 submit that answered its handles stands and is followed by them, never looked up. Send the rest of the jobs as planned,
 then `get_submission` once with the lost job's own key, never for a job whose submit answered or one not sent, and
@@ -160,7 +163,8 @@ as a refused job is (never a new paid job); the other jobs go on.
 
 As each result comes in, `web_save` it from the URL fal answered: `media/clip-1.mp4` ... `media/clip-N.mp4` (each
 clip's `video.url`), `media/voiceover.mp3` and `media/music.mp3` (each `audio.url`), and a re-voice (step 6) to
-`media/voiceover-2.mp3`. If a path is taken, add `-2`.
+`media/voiceover-2.mp3`. If a path is taken, add `-2`. Save each result once: a `web_save` that answered ok is done,
+and that URL is never saved again, under its path or another.
 
 A job the wait answers `completed` with a result is done: use it. Match results to jobs by `index`. You can't watch
 the footage, so never judge a clip by its file size, its request id or its handles, and never hold back the cut over
@@ -221,12 +225,13 @@ each on Hailuo, the last one cut so the track ends at L (45 s: the eighth is 300
 (step 6), so L − 1000 holds all of it. The URLs are the ones fal answered (not the saved paths). Compose takes no
 volume or ducking setting: both audio tracks play at their own level, which is why the music is asked for soft and
 steady; say so in the report. If it answers `processing`, follow it with `wait_for_jobs` (one item, index 0); never
-run it again. Save the cut's `video_url` to `media/launch.mp4`.
+run it again. Save the cut's `video_url` to `media/launch.mp4`, once.
 
 ## 8. Captions
 
 `write` `media/launch.vtt`: `WEBVTT`, a blank line, then one cue per sentence of the script of the voiceover in the cut
 (a sentence over 12 words split at a comma), audio tags removed, each cue formatted `00:00:01.500 --> 00:00:04.300`.
+Every cue holds words: a pause is a gap between two cues, never a cue of its own, and an audio tag alone makes no cue.
 Time them from that voiceover's `timestamps` as below, where the voice starts at O = 0.5 s (its keyframe in step 7)
 and V is its length from step 6.
 
