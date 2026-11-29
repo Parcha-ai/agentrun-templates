@@ -232,7 +232,9 @@ run it again. Save the cut's `video_url` to `media/launch.mp4`, once.
 ## 8. Captions
 
 `write` `media/launch.vtt`: `WEBVTT`, a blank line, then one cue per sentence of the script of the voiceover in the cut
-(a sentence over 12 words split at a comma), audio tags removed, each cue formatted `00:00:01.500 --> 00:00:04.300`.
+(a sentence over 12 words split at a comma it already has; one with no comma stays one cue), audio tags removed, each
+cue's words and punctuation exactly the script's (never add a comma to split), each cue formatted
+`00:00:01.500 --> 00:00:04.300`.
 Every cue holds words: a pause is a gap between two cues, never a cue of its own, and an audio tag alone makes no cue.
 Time them from that voiceover's `timestamps` as below, where the voice starts at O = 0.5 s (its keyframe in step 7)
 and V is its length from step 6.
