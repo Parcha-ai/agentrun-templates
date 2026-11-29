@@ -85,6 +85,11 @@ image "${parameters.anchor_image_url}" (blank: none), max_fal_usd "${parameters.
 ${parameters.anchor_name}, the voice ${parameters.voice}, the generated anchor's look "${parameters.anchor_look}". The
 show's date is the run's date. Never stop to ask: take the likeliest reading and say which in `notes`.
 
+**Settle the anchor first**, before the storyboard. When the run has an anchor image (the Input's
+`anchor_image_url`, else the setting above), the anchor is that image: the storyboard says so, no still is priced,
+sent or made, `anchor.image` is `owner`, and the generated anchor's look is unused. One still of the generated
+anchor is made only when there is no anchor image and the plan animates the anchor.
+
 ## 1. Remember what was shown
 
 A run the schedule starts is handed its last completed run's answer after its message (it starts "The result of this
