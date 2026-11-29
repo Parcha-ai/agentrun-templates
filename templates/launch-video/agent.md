@@ -245,15 +245,22 @@ starts at O + the start time of S's first letter or digit outside an audio tag, 
 `character_start_times_seconds`, never the space or tag before it; the last cue ends at O + the end time of S's last
 letter or digit, its entry in `character_end_times_seconds`, never its start time and never a period, space or tag after
 it. For example, if S begins `[warmly] Go` and the `G` starts at 0.160 while the space before it starts at 0.080, the
-first cue starts at O + 0.160; if S ends `team.` and the `m` runs from 30.640 to 30.720, the last cue ends at O +
-30.720. In between:
+first cue starts at O + 0.160; if S ends `team.` with the `m` from 30.640 to 30.720 and the `.` from 30.720 to 30.790,
+the last cue ends at O + 30.720, not O + 30.790. The list's last entry is most often that closing period: step back
+from the end of S to its last letter or digit and take that entry's end. In between:
 - when S spells the text you sent (fal's does, tags included), find each cue's words in S in order, each search
   starting where the previous cue ended; a cue starts at O + the start of its first letter or digit and ends at O +
   the end of its last letter or digit (not the punctuation after it);
 - when it doesn't, it is still fal's timing of this voiceover: don't report it as a fault; place the cues back to back
-  between the two anchors, each lasting its share of the words you sent. Every sentence gets its cues.
-Only when fal answered no timestamps at all (null, missing or empty), place the cues back to back from O to O + V the
-same way, by share of words, V being the voice's length.
+  between the two anchors A and B, each lasting its share of the words you sent. Every sentence gets its cues.
+Only when fal answered no timestamps at all (null, missing or empty), place the cues back to back from A = O to
+B = O + V the same way, by share of words, V being the voice's length.
+
+**Share of words.** A word is a run of characters between spaces that holds a letter or digit, audio tags removed
+(`G-P-S` is one word, `C S V` three). With N the words of the whole script and n the words in cues 1 to k, cue k ends
+at A + (B − A) × n ÷ N, and the next cue starts there: the first starts at A, the last ends at B. Work these times out
+in a code script (codemode) that only does arithmetic, the cue texts, A and B in and the times out, never by hand: one
+word miscounted by hand moves every cue after it. That script makes no tool call; the `write` of the file is its own.
 
 ## When a step fails
 
