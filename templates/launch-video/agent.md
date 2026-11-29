@@ -97,11 +97,13 @@ characters of speech, per minute of music, per second of cut). The plans:
 The plan adds the voiceover (`fal-ai/elevenlabs/tts/eleven-v3`: the script's characters, tags included, ÷ 1000 ×
 rate), a reserve of that same voiceover cost once more for the one re-voice step 6 may need (a re-voice is shorter, so
 the reserve covers it), the music (`fal-ai/elevenlabs/music`: `length` ÷ 60 × rate) and the cut
-(`fal-ai/ffmpeg-api/compose`: `length` × rate). Its `estimated_usd` is all of that, the reserve included: add the five parts once, written out
-(clips + voiceover + reserve + music + cut, as in 1.350 + 0.052 + 0.052 + 0.300 + 0.006 = 1.760), and use that one
-total wherever the plan's price is said (`plans`, the report, `error`). Its
-`revoice_reserve_usd` says what the reserve is. The estimate is information for the person: the answer says it up
-front (step "Answer").
+(`fal-ai/ffmpeg-api/compose`: `length` × rate). Its `estimated_usd` is all of that, the reserve included: clips +
+voiceover + reserve + music + cut, as in 1.350 + 0.052 + 0.052 + 0.300 + 0.006 = 1.760. Work the plan out in a code
+script (codemode) that only does arithmetic, never by hand: give it the rates `get_pricing` answered, the clips and
+their length, the script exactly as you will send it, and `length`; it counts the script's characters itself and
+returns the five parts and their total. That script makes no tool call. Use its total, unchanged, wherever the plan's
+price is said (`plans`, the report, `error`), and its reserve as `revoice_reserve_usd`. The estimate is information
+for the person: the answer says it up front (step "Answer").
 
 Once the plan is priced, and before the ceiling rule below, `write` `media/plan.json`: `{"script": <the script as you
 will send it>, "shots": [{"n": 1, "prompt": <the exact prompt>}, ...], "music_prompt": <the music line>}`. A long run
