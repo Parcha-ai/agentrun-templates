@@ -1,12 +1,12 @@
 {
-  "median_usd": 0.2534,
-  "runs": 13,
+  "median_usd": 0.2467,
+  "runs": 14,
   "model": "openrouter/anthropic/claude-sonnet-5.5",
   "harness": "pi",
   "measured_on": "2026-11-29",
   "build": "0.1.0-beta.67",
   "passed": {
-    "pi": "5/7"
+    "pi": "7/7"
   },
   "live": {
     "cases": 1,
