@@ -1,0 +1,18 @@
+{
+  "median_usd": 0.3711,
+  "runs": 18,
+  "model": "openrouter/anthropic/claude-sonnet-5.5",
+  "harness": "claude-agent",
+  "measured_on": "2026-11-29",
+  "build": "0.1.0-beta.67",
+  "passed": {
+    "claude-agent": "9/9"
+  },
+  "live": {
+    "cases": 1,
+    "median_usd": 1.072,
+    "passed": {
+      "claude-agent": "1/1"
+    }
+  }
+}
