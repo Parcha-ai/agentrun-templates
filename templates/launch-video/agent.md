@@ -259,8 +259,12 @@ B = O + V the same way, by share of words, V being the voice's length.
 **Share of words.** A word is a run of characters between spaces that holds a letter or digit, audio tags removed
 (`G-P-S` is one word, `C S V` three). With N the words of the whole script and n the words in cues 1 to k, cue k ends
 at A + (B − A) × n ÷ N, and the next cue starts there: the first starts at A, the last ends at B. Work these times out
-in a code script (codemode) that only does arithmetic, the cue texts, A and B in and the times out, never by hand: one
-word miscounted by hand moves every cue after it. That script makes no tool call; the `write` of the file is its own.
+in a code script (codemode) that only does arithmetic, never by hand: one word miscounted by hand moves every cue
+after it. Give it the cue texts, O, and, when fal answered timestamps, the anchors' raw entries rather than A and B:
+S's first twenty characters each with its start time and S's last twenty each with its end time, copied from fal's
+answer as listed. The script takes A from the first letter or digit outside a tag in the first list and B from the last
+letter or digit outside a tag in the second, so a closing period or tag is never an anchor. That script makes no tool
+call; the `write` of the file is its own.
 
 ## When a step fails
 
