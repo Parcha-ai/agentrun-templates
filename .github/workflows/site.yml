@@ -7,13 +7,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  check:
+  # Named site-check, not check: composio-check.yml also has a job called check, and the ruleset requires this one.
+  site-check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
