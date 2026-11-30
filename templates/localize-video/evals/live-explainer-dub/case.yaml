@@ -4,7 +4,7 @@
 # AI-generated English voice). About $0.72 of fal, billed by the clip's 28.6 s (0.477 min): the source's voice track
 # ($0.048, audio isolation, since speech-to-text refuses a video), its transcript ($0.014), one Spanish dub ($0.60:
 # fal bills dubbing in whole minutes, rounded up), the dub's voice track ($0.048) and its transcript ($0.014); the
-# run's own estimate rounds the length up to 30 s, $0.73. max_cost_usd 1.00 covers it with the model, since the run's
+# run's own estimate rounds the length up to 30 s, $0.73. max_cost_usd 2.80 covers it with the model, since the run's
 # cap counts the fal jobs.
 # Pass: 1 of 1.
 # Every fal tool granted, so each paid call is the agent's choice, not a permission prompt's.

@@ -34,7 +34,10 @@ links elsewhere is not a story: skip it.
 - **Facts**: from each story's page pick one or two things to show: a figure with what it counts ("3.2 km of new
   track", "18,500 riders a day"), or a quote with who said it, as the page names them. Write a figure as the page writes
   it (its unit may be shortened: "3.2 kilometres" → "3.2 km"); a quote word for word, cut only at its start or end
-  with `…`. Never a figure from another page, a sum, a ratio or a rounding the page doesn't give.
+  with `…`. Never a figure from another page, a sum, a ratio or a rounding the page doesn't give. Show what happened
+  or was decided: a decision with its date is news ("the new timetable starts on March 2"), but a forecast or a promise
+  of what will come is a prediction even in a quote, so it is never shown or said. A figure the page gives as expected
+  is shown and said as expected ("18,500 riders a day expected").
 
 ## 2. The script
 
@@ -53,7 +56,9 @@ far under Fabric's 30 seconds a clip; count each segment's spoken words (tags no
   "Good morning. I'm Rowan, an AI-generated anchor, and this is The Daily Desk for Monday, November twenty-third."
   The closing says it once more. Never imply a human newsroom: no "our reporters", "we spoke to", "I was there".
 - **Attribution**: each story names its source in the voice ("TransitWire reports", "the agency says"); a quote is said
-  as a quote ("says, quote, ..."). No opinion, no prediction, no "breaking", no "shocking", no adjective the page
+  as a quote ("says, quote, ..."), word for word. A quote said only in part keeps its `…` in the script as on
+  screen: a script that stops a quote before its end ends it with `…`, never a full stop, and one that starts it
+  after its start opens it with `…`. No opinion, no prediction, no "breaking", no "shocking", no adjective the page
   doesn't use.
 - **For the ear** (fal-audio): short sentences, numbers and dates spelled as said ("three point two kilometres",
   "December fourth"), no URL, handle or path read aloud. At most one audio tag a segment (`[warm]` in the cold open and
