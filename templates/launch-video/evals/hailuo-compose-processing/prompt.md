@@ -1,7 +1,7 @@
 ---
 description: 'video_model hailuo, the user''s pick: five 6 s Hailuo 02 clips make the 30 s cut. Compose answers processing and is followed with wait_for_jobs, never run again. Pass 2 of 2.'
 runs: 2
-max_cost_usd: 2.30
+max_cost_usd: 6.85 # Sonnet 5.5 sizing (2026-11-28, serve 0.1.0-beta.67, effort low): the larger of 3x the highest run cost_usd (fal included, booked at its estimate) and the highest run plus serve's one-more-step reserve, rounded up to 0.05, never below main's cap. Highest run 2.2715: 3x = 6.8145. The 3x term decides: no run met serve's reserve, which would have to exceed 2x the highest run to change this cap.
 input:
   url: https://kestrel-notes.example/launch
   tone: calm

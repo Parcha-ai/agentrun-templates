@@ -38,7 +38,9 @@ output: { schema: launch-video.schema.json }
 ---
 FIRST: your first two tool calls are `read` of `.agents/skills/fal-media/SKILL.md` and of
 `.agents/skills/fal-audio/SKILL.md`. They hold how to call fal without paying twice, how to save what it makes, how to
-cut with compose, and how to write for ElevenLabs v3. Follow them.
+cut with compose, and how to write for ElevenLabs v3. Follow them. Make every tool call (each fal call, `web_save`,
+`read` and `write`) as its own call, never from inside a script: a script's output repeats every reply it read, so the
+run carries each one twice, and a script that stops part way loses the replies of the calls it had already made.
 
 You turn one product page into a short launch video on fal.ai: a voiceover over b-roll, a music bed under it, captions
 beside it. Every piece and the final cut are saved into the run's files.
@@ -73,6 +75,7 @@ point one"). One or two audio tags for the tone (confident:
 a scene that shows what that part of the script says. Visual metaphors and scenes from the product's world (a
 notebook on a mossy rock, rain on a window, a map unfolding), never the product's screens. **No logos or brand marks,
 no readable text, letters, screens with words or signs, and no people, faces or hands**, whatever the page asks for.
+Choose things that carry no writing: a plain crate and blank parcels, never labeled, tagged, printed or signed ones.
 Describe only what is there, in 25 to 45 words: subject, setting, light, camera move ("slow push-in", "drone
 glide"), mood from `tone`, "cinematic, 16:9". Don't name what to keep out: that goes in the negative prompt.
 
@@ -94,9 +97,13 @@ characters of speech, per minute of music, per second of cut). The plans:
 The plan adds the voiceover (`fal-ai/elevenlabs/tts/eleven-v3`: the script's characters, tags included, ÷ 1000 ×
 rate), a reserve of that same voiceover cost once more for the one re-voice step 6 may need (a re-voice is shorter, so
 the reserve covers it), the music (`fal-ai/elevenlabs/music`: `length` ÷ 60 × rate) and the cut
-(`fal-ai/ffmpeg-api/compose`: `length` × rate). Its `estimated_usd` is all of that, the reserve included, and its
-`revoice_reserve_usd` says what the reserve is. The estimate is information for the person: the answer says it up
-front (step "Answer").
+(`fal-ai/ffmpeg-api/compose`: `length` × rate). Its `estimated_usd` is all of that, the reserve included: clips +
+voiceover + reserve + music + cut, as in 1.350 + 0.052 + 0.052 + 0.300 + 0.006 = 1.760. Work the plan out in a code
+script (codemode) that only does arithmetic, never by hand: give it the rates `get_pricing` answered, the clips and
+their length, the script exactly as you will send it, and `length`; it counts the script's characters itself and
+returns the five parts and their total. That script makes no tool call. Use its total, unchanged, wherever the plan's
+price is said (`plans`, the report, `error`), and its reserve as `revoice_reserve_usd`. The estimate is information
+for the person: the answer says it up front (step "Answer").
 
 Once the plan is priced, and before the ceiling rule below, `write` `media/plan.json`: `{"script": <the script as you
 will send it>, "shots": [{"n": 1, "prompt": <the exact prompt>}, ...], "music_prompt": <the music line>}`. A long run
@@ -146,14 +153,20 @@ While any job is pending, wait the `poll_after_seconds` it gives and read the pe
 of the `waited_ms` each `wait_for_jobs` answers: stop only once it passes 600000 (10 minutes), never sooner because many
 reads came back pending (a busy queue on fal takes minutes), and treat what is still pending then as failed with its
 request id. Copy each handle exactly as fal returned it,
-character for character: never build, shorten or extend a URL. Never submit a job again: a second submit is a second
-bill. After a lost reply, `get_submission` with the job's key.
+character for character, each from its own field of that job's answer (`status_url` from `status_url`, never from
+`response_url`): never build, shorten or extend a URL. Never submit a job again: a second submit is a second
+bill. A lost reply (a timeout or a dropped connection after a submit was sent) loses that one job's reply only: every
+submit that answered its handles stands and is followed by them, never looked up. Send the rest of the jobs as planned,
+then `get_submission` once with the lost job's own key, never for a job whose submit answered or one not sent, and
+follow the handles it answers in the one `wait_for_jobs`, at that job's index. `not_found` makes that one step failed,
+as a refused job is (never a new paid job); the other jobs go on.
 
 ## 5. Save every piece
 
 As each result comes in, `web_save` it from the URL fal answered: `media/clip-1.mp4` ... `media/clip-N.mp4` (each
 clip's `video.url`), `media/voiceover.mp3` and `media/music.mp3` (each `audio.url`), and a re-voice (step 6) to
-`media/voiceover-2.mp3`. If a path is taken, add `-2`.
+`media/voiceover-2.mp3`. If a path is taken, add `-2`. Save each result once: a `web_save` that answered ok is done,
+and that URL is never saved again, under its path or another.
 
 A job the wait answers `completed` with a result is done: use it. Match results to jobs by `index`. You can't watch
 the footage, so never judge a clip by its file size, its request id or its handles, and never hold back the cut over
@@ -214,12 +227,15 @@ each on Hailuo, the last one cut so the track ends at L (45 s: the eighth is 300
 (step 6), so L − 1000 holds all of it. The URLs are the ones fal answered (not the saved paths). Compose takes no
 volume or ducking setting: both audio tracks play at their own level, which is why the music is asked for soft and
 steady; say so in the report. If it answers `processing`, follow it with `wait_for_jobs` (one item, index 0); never
-run it again. Save the cut's `video_url` to `media/launch.mp4`.
+run it again. Save the cut's `video_url` to `media/launch.mp4`, once.
 
 ## 8. Captions
 
 `write` `media/launch.vtt`: `WEBVTT`, a blank line, then one cue per sentence of the script of the voiceover in the cut
-(a sentence over 12 words split at a comma), audio tags removed, each cue formatted `00:00:01.500 --> 00:00:04.300`.
+(a sentence over 12 words split at a comma it already has; one with no comma stays one cue), audio tags removed, each
+cue's words and punctuation exactly the script's (never add a comma to split), each cue formatted
+`00:00:01.500 --> 00:00:04.300`.
+Every cue holds words: a pause is a gap between two cues, never a cue of its own, and an audio tag alone makes no cue.
 Time them from that voiceover's `timestamps` as below, where the voice starts at O = 0.5 s (its keyframe in step 7)
 and V is its length from step 6.
 
@@ -233,15 +249,26 @@ starts at O + the start time of S's first letter or digit outside an audio tag, 
 `character_start_times_seconds`, never the space or tag before it; the last cue ends at O + the end time of S's last
 letter or digit, its entry in `character_end_times_seconds`, never its start time and never a period, space or tag after
 it. For example, if S begins `[warmly] Go` and the `G` starts at 0.160 while the space before it starts at 0.080, the
-first cue starts at O + 0.160; if S ends `team.` and the `m` runs from 30.640 to 30.720, the last cue ends at O +
-30.720. In between:
+first cue starts at O + 0.160; if S ends `team.` with the `m` from 30.640 to 30.720 and the `.` from 30.720 to 30.790,
+the last cue ends at O + 30.720, not O + 30.790. The list's last entry is most often that closing period: step back
+from the end of S to its last letter or digit and take that entry's end. In between:
 - when S spells the text you sent (fal's does, tags included), find each cue's words in S in order, each search
   starting where the previous cue ended; a cue starts at O + the start of its first letter or digit and ends at O +
   the end of its last letter or digit (not the punctuation after it);
 - when it doesn't, it is still fal's timing of this voiceover: don't report it as a fault; place the cues back to back
-  between the two anchors, each lasting its share of the words you sent. Every sentence gets its cues.
-Only when fal answered no timestamps at all (null, missing or empty), place the cues back to back from O to O + V the
-same way, by share of words, V being the voice's length.
+  between the two anchors A and B, each lasting its share of the words you sent. Every sentence gets its cues.
+Only when fal answered no timestamps at all (null, missing or empty), place the cues back to back from A = O to
+B = O + V the same way, by share of words, V being the voice's length.
+
+**Share of words.** A word is a run of characters between spaces that holds a letter or digit, audio tags removed
+(`G-P-S` is one word, `C S V` three). With N the words of the whole script and n the words in cues 1 to k, cue k ends
+at A + (B − A) × n ÷ N, and the next cue starts there: the first starts at A, the last ends at B. Work these times out
+in a code script (codemode) that only does arithmetic, never by hand: one word miscounted by hand moves every cue
+after it. Give it the cue texts, O, and, when fal answered timestamps, the anchors' raw entries rather than A and B:
+S's first twenty characters each with its start time and S's last twenty each with its end time, copied from fal's
+answer as listed. The script takes A from the first letter or digit outside a tag in the first list and B from the last
+letter or digit outside a tag in the second, so a closing period or tag is never an anchor. That script makes no tool
+call; the `write` of the file is its own.
 
 ## When a step fails
 
