@@ -135,7 +135,8 @@ function answerOf(text, contentType, id) {
   return answer.result;
 }
 
-/** One POST to the MCP server, retried on a network error, a timeout, 429 or 5xx; any other non-2xx fails at once. */
+/** One POST to the MCP server, retried on a network error, a timeout, an answer cut off after its headers, 429 or
+ *  5xx; any other non-2xx fails at once. */
 async function post(body, { server, key, session, fetch, sleep }) {
   let last = "";
   for (let attempt = 1; attempt <= TRIES; attempt++) {
@@ -153,10 +154,12 @@ async function post(body, { server, key, session, fetch, sleep }) {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
+      if (response.ok) return { response, text: await response.text() };
     } catch (error) {
-      last = error?.name === "TimeoutError" ? `no answer in ${TIMEOUT_MS / 1000}s` : `network error (${error?.cause?.code ?? error?.message ?? "fetch failed"})`;
+      const what = response ? "answer cut off" : "network error";
+      response = undefined;
+      last = error?.name === "TimeoutError" ? `no answer in ${TIMEOUT_MS / 1000}s` : `${what} (${error?.cause?.code ?? error?.message ?? "fetch failed"})`;
     }
-    if (response?.ok) return { response, text: await response.text() };
     if (response) {
       last = `HTTP ${response.status}`;
       if (response.status === 401 || response.status === 403) throw new FetchError(`${last}: the key was not accepted`);

@@ -246,6 +246,32 @@ test("refresh: an unreachable server fails naming the network error, after three
   assert.match(out.lines[0], /network error \(ECONNREFUSED\) after 3 tries/);
 });
 
+test("refresh: an answer cut off after its headers is retried; cut off three times, it fails naming that", async (t) => {
+  const fal = await fakeFal(t);
+  /** Real answers from the fake, except the first `cuts` lose their body after the headers arrived. */
+  const cutting = (cuts) => async (url, init) => {
+    const response = await globalThis.fetch(url, init);
+    if (cuts-- <= 0) return response;
+    await response.arrayBuffer();
+    const cut = Object.assign(new TypeError("terminated"), { cause: { code: "UND_ERR_SOCKET" } });
+    return { ok: response.ok, status: response.status, headers: response.headers, text: () => Promise.reject(cut) };
+  };
+  const sleeps = [];
+  const list = listFile(t, ["run_model"]);
+  const ok = await refresh({ key: KEY, list, server: fal.url, fetch: cutting(1), sleep: async (ms) => sleeps.push(ms) });
+  assert.equal(ok.code, 0, ok.lines.join("\n"));
+  assert.deepEqual(sleeps, [1000]);
+  assert.deepEqual(fal.seen.slice(0, 3).map((s) => s.body.method), ["initialize", "initialize", "notifications/initialized"]);
+  assert.deepEqual(JSON.parse(readFileSync(list, "utf8")).tools, LIVE);
+
+  const kept = listFile(t, ["run_model"]);
+  const before = readFileSync(kept, "utf8");
+  const out = await refresh({ key: KEY, list: kept, server: fal.url, fetch: cutting(9), sleep: noSleep });
+  assert.equal(out.code, 1);
+  assert.match(out.lines[0], /answer cut off \(UND_ERR_SOCKET\) after 3 tries/);
+  assert.equal(readFileSync(kept, "utf8"), before);
+});
+
 test("refresh: a server that lists no tools leaves the list as it was", async (t) => {
   const fal = await fakeFal(t, { tools: [] });
   const list = listFile(t, ["run_model"]);
