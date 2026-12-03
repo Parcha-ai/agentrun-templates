@@ -7,13 +7,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { serveModule } from "./serve-module.mjs";
 
 const serveDir = process.env.AGENTRUN_SERVE_DIR;
 if (!serveDir) throw new Error("set AGENTRUN_SERVE_DIR to the folder @parcha/agentrun-serve is installed in");
 const pkgJson = createRequire(join(serveDir, "x.js")).resolve("@parcha/agentrun-serve/package.json");
-const { schemaCheck } = await import(pathToFileURL(join(dirname(pkgJson), "dist/answer-json.js")));
+const { schemaCheck } = await serveModule(pkgJson, "answer-json");
 const schema = JSON.parse(readFileSync(join(import.meta.dirname, "..", "templates/ai-search-visibility/visibility.schema.json"), "utf8"));
 const checker = schemaCheck(schema);
 assert.equal(checker.why, undefined, `the schema does not compile: ${checker.why}`);
