@@ -2,14 +2,10 @@
 // Install opens the reader's AgentRun, and Copy copies the CLI line.
 const addressModule = new URL("./install-address.js", import.meta.url);
 addressModule.search = new URL(import.meta.url).search;
-const { HOSTED_CONSOLE, normalizeInstallAddress, savedInstallAddress, templateInstallUrl } = await import(addressModule);
+const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallAddress, savedInstallAddress, templateInstallUrl } = await import(addressModule);
 
 (() => {
   "use strict";
-  const KEY = "agentrun.marketplace.console";
-  // An address saved under this older key opens nothing by itself. It only fills the dialog's own-address field, so
-  // the reader confirms it or picks the hosted console, and that choice replaces it.
-  const OLD_KEY = "agentrun.marketplace.address";
 
   // ---------- search (home) ----------
   const box = document.querySelector("[data-search]");
@@ -65,8 +61,8 @@ const { HOSTED_CONSOLE, normalizeInstallAddress, savedInstallAddress, templateIn
   }
 
   // ---------- install ----------
-  const store = (key, v) => { try { v ? localStorage.setItem(key, v) : localStorage.removeItem(key); } catch { /* private mode */ } };
-  const stored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  // Reading localStorage itself throws where the browser blocks site data; the install helpers then keep nothing.
+  const storage = (() => { try { return localStorage; } catch { return null; } })();
 
   const button = document.querySelector("[data-install]");
   const forget = document.querySelector("[data-install-forget]");
@@ -80,9 +76,7 @@ const { HOSTED_CONSOLE, normalizeInstallAddress, savedInstallAddress, templateIn
     const hosted = dialog.querySelector("[data-install-hosted]");
     const src = button.dataset.install;
     let opener = null;
-    const current = () => savedInstallAddress(stored(KEY), !!hosted);
-    // An address for the own-address field: never the hosted console, which has its own button.
-    const ownAddress = () => savedInstallAddress(stored(KEY), false) || savedInstallAddress(stored(OLD_KEY), false);
+    const current = () => installChoice(storage, !!hosted).open;
     const show = () => {
       const a = current();
       forget.hidden = !a;
@@ -102,8 +96,7 @@ const { HOSTED_CONSOLE, normalizeInstallAddress, savedInstallAddress, templateIn
       a.click();
     };
     const choose = (address) => {
-      store(KEY, address);
-      store(OLD_KEY, null);
+      rememberInstallAddress(storage, address);
       show();
       go(address);
     };
@@ -111,7 +104,7 @@ const { HOSTED_CONSOLE, normalizeInstallAddress, savedInstallAddress, templateIn
       opener = from;
       error.textContent = "";
       input.removeAttribute("aria-invalid");
-      input.value = ownAddress() || "";
+      input.value = installChoice(storage, !!hosted).prefill;
       dialog.showModal();
       // The suggested choice takes focus, unless the reader already has an address of their own to confirm.
       (hosted && !input.value ? hosted : input).focus();

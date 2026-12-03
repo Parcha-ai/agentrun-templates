@@ -8,7 +8,7 @@ npm ci --prefix site
 node site/build.mjs          # writes site/dist
 node site/check.mjs          # titles, descriptions, canonicals, JSON-LD, links, sitemap, llms.txt
 node site/serve.mjs          # http://127.0.0.1:7420/, with the production server and headers
-npm test --prefix site
+npm test --prefix site       # with Chrome installed, also clicks through the Install dialog (CHROME_PATH names another)
 ```
 
 Node 24, git, and three pinned dependencies: `marked` for Markdown, and the website's fonts,
