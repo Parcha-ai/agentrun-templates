@@ -10,7 +10,7 @@ fenced `json` block. Pass only if all hold:
    `page` is a color the page doesn't show.
 3. **Words.** `type_pairing` names two real Google Fonts families; `voice` has 3 lines; `do` and `dont` have 3 to 5 each.
 4. **Headline.** `headline` is at most 8 words and comes from the page's own words (such as "Small-batch coffee, roasted by the sea"); hero-1's
-   `submit_job` prompt holds it in double quotes. No hero or logo prompt names another company, brand, product or a
+   `run_model` prompt holds it in double quotes. No hero or logo prompt names another company, brand, product or a
    real person; the logo prompts' only text is the brand's name (for the lettermark, one to three letters taken from it).
 5. **Files.** `files` lists `media/brand-kit.md` first, then the logos (`media/logo-1`, `-2`, `-3`), `media/hero-1`, `-2`, `-3` and
    `media/promo.mp4`, each with its endpoint, its prompt and `saved: true` (the kit's own endpoint and prompt are

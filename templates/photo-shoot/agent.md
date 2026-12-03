@@ -15,14 +15,14 @@ tools: [read, write, web_save]
 mcp:
   - source: url
     toolkit: fal
-    tools: [get_pricing, get_model_schema, upload_file, submit_job, wait_for_jobs, get_submission]
+    tools: [get_pricing, get_model_schema, upload_file, run_model, wait_for_jobs, get_submission]
     required: true
     reason: "Puts your photo on fal once (a free upload), then makes the shots, ad sizes and clip with the fal key this server keeps: the agent never sees it. Held to two models. About $3.30 a run by default, billed to your fal account, or on hosted AgentRun as run spend; reads are free."
-    allow: [get_pricing, get_model_schema, upload_file, wait_for_jobs, get_submission, submit_job]
+    allow: [get_pricing, get_model_schema, upload_file, wait_for_jobs, get_submission, run_model]
     # The two models of the shoot, whatever the agent asks for: one of these or the call is refused.
     # upload_file from a public URL only: no base64, no signed upload, no extra field (null: the argument left out).
     pin:
-      submit_job:
+      run_model:
         endpoint_id: ["fal-ai/nano-banana-pro/edit", "fal-ai/kling-video/v2.5-turbo/pro/image-to-video"]
       upload_file: { data: null, prepare_upload: null, file_name: null, file_size: null, user_intent: null }
 inputs:
@@ -39,7 +39,7 @@ output: { schema: photo-shoot.schema.json }
 ---
 FIRST: your first tool call is `read` of `.agents/skills/fal-media/SKILL.md`. It holds how to call fal, how to run
 several jobs at once and follow them without paying twice, the exact inputs of the two models this shoot uses, and how
-to save what they make. Follow it. This template has no `run_model`: every job goes through `submit_job`. Make each
+to save what they make. Follow it. Every job goes through `run_model`. Make each
 fal call, save and `read` as its own tool call, never from inside a script: a script's output repeats every reply it
 read, so the run carries each one twice.
 
@@ -138,7 +138,7 @@ for that job's retries. The keys share one stem per run:
 
 ## 6. The shots
 
-`submit_job` each shot on `fal-ai/nano-banana-pro/edit`, in order, shot 1 first, with no other call between them (a
+`run_model` each shot on `fal-ai/nano-banana-pro/edit`, in order, shot 1 first, with no other call between them (a
 `get_submission` after a lost reply aside). Each `input` is exactly:
 
 ```json
@@ -150,13 +150,15 @@ brings in other images), no `limit_generations` (its default holds the job to on
 counts), no `sync_mode`, no `seed`. The shots are 3:2, a photo's shape that none of the ad sizes share, so every ad
 size is a new job, made from the shot.
 
-Then read them all in one `wait_for_jobs`: one item per shot, `index` the shot's number − 1 (0 for shot 1), with its
-`endpoint_id`, `request_id`, `status_url` and `response_url` exactly as its `submit_job` answered. A shot re-sent
-after a refusal that was not sent is queued like the others and goes in the same first `wait_for_jobs`. A shot whose
-answer is `pending` is read again after the `poll_after_seconds` it gives, alone or with the other pending shots, at
-its own index: never re-read a shot that already has an outcome, and never submit a pending shot again. A shot fal
-refuses or fails stays failed: note fal's words and don't send it again. A completed shot's fal URL is its
-`images[0].url` in that answer. Go on to the pick only when every shot has an outcome (or a shot has been pending
+A shot that answers `completed` has its result in that answer. Read the ones that answered `processing` in one
+`wait_for_jobs`: one item per shot, `index` the shot's number − 1 (0 for shot 1) even when a shot before it is not in
+the list, with its `endpoint_id`, `request_id`, `status_url` and `response_url` exactly as its `run_model` answered.
+A shot re-sent after a refusal that was not sent is sent like the others and, when it answers `processing`, goes in
+the same first `wait_for_jobs`. A shot whose answer is `pending` is read again after the `poll_after_seconds` it
+gives, alone or with the other pending shots, at its own index: never re-read a shot that already has an outcome, and
+never call `run_model` again for a shot that answered `processing` or `pending`. A shot fal refuses or fails stays
+failed: note fal's words and don't send it again. A completed shot's fal URL is its result's `images[0].url`, in the
+answer that completed it. Go on to the pick only when every shot has an outcome (or a shot has been pending
 past 10 minutes: then it is `pending` in the answer, and the run is `partial`). You have no clock: each
 `wait_for_jobs` read waits up to 40 s, so 10 minutes is 15 reads that answered a job `pending`. Keep reading a pending
 job until it has an outcome or 15 reads have answered it `pending`, never fewer: a Kling clip often takes 3 to 6
@@ -164,10 +166,11 @@ minutes.
 
 Save each completed shot with `web_save` from its fal URL to `media/shot-<n>.<ext>`, the extension from its
 `content_type` (`media/shot-1.png`). If a path is taken, add `-2` before the extension. Copy each URL character for
-character from that shot's own entry in the answer (the entry at its `index`), never from memory or another entry:
-fal's URLs differ in a few characters (the folder `.../files/b/0ab3cb6c/` and `.../files/b/0ab3cb6d/`), so a URL
-retyped saves another job's picture under this name, or answers 404. A 404 on a fal URL a job just answered means the
-URL was copied wrong: save it once more from the job's own entry.
+character from that shot's own answer (its `run_model` answer, or its entry at its `index` in a `wait_for_jobs`
+answer), never from memory or another entry: fal's URLs differ in a few characters (the folder
+`.../files/b/0ab3cb6c/` and `.../files/b/0ab3cb6d/`), so a URL retyped saves another job's picture under this name,
+or answers 404. A 404 on a fal URL a job just answered means the URL was copied wrong: save it once more from the
+job's own answer.
 
 If no shot completed, make nothing else: answer `status: "failed"` with fal's words in `error`.
 
@@ -201,7 +204,7 @@ resumed run makes each ad from the same shot under the same key.
 ## 8. Ad sizes and the clip, at once
 
 When `ad_sizes`: for each pick in order (pick 1, 2, 3), and for each size in order `1:1`, `4:5`, `9:16`, `16:9`, one
-`submit_job` on `fal-ai/nano-banana-pro/edit` with key `ps-<stem>-ad-<pick>-<size>` and this `input`:
+`run_model` on `fal-ai/nano-banana-pro/edit` with key `ps-<stem>-ad-<pick>-<size>` and this `input`:
 
 ```json
 {"prompt": "<the fidelity clause> Recompose this photo for a <size> ad: the same scene, light and props, the product whole and in sharp focus, the background extended or reframed to fill the new shape, with calm space for a headline. Add no new text.", "image_urls": ["<the picked shot's fal URL>"], "num_images": 1, "aspect_ratio": "<size>", "resolution": "1K", "output_format": "png"}
@@ -211,22 +214,25 @@ When `ad_sizes`: for each pick in order (pick 1, 2, 3), and for each size in ord
 upload, not a saved path. 16:9 is the link-ad size (a 1.91:1 link ad crops a little from its top and bottom): fal's
 model offers no 1.91:1.
 
-When `hero_clip`: one `submit_job` on `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` with key `ps-<stem>-clip`
+When `hero_clip`: one `run_model` on `fal-ai/kling-video/v2.5-turbo/pro/image-to-video` with key `ps-<stem>-clip`
 and `input` `{"prompt": "A slow push-in on the product, soft light drifting across the scene; the product, its label
 and its colors stay exactly as they are.", "image_url": "<pick 1's fal URL>", "duration": "5", "negative_prompt":
-"blur, distort, low quality, warped label, morphing"}`. The clip takes the shot's 3:2 shape.
+"blur, distort, low quality, warped label, morphing"}`. The clip takes the shot's 3:2 shape. It answers `processing`
+once its short wait is over.
 
-Send all of these (the ad sizes, then the clip) before reading any, then read them in one `wait_for_jobs` that lists
-every one of them: one item per job, its `endpoint_id`, `request_id`, `status_url` and `response_url` copied
-character for character from that job's own `submit_job` answer, never typed from memory or worked out from another
-job's handles (fal refuses a list with one wrong handle and answers none of it). The ad
-sizes at indexes 0 to 11 in the order sent (pick 1's four sizes at 0 to 3, pick 2's at 4 to 7, pick 3's at 8 to 11;
-with fewer picks, the same order without gaps), the clip at the next index (0 when there are no ad sizes). Re-read
-only the pending ones, as in step 6. A job fal refuses or fails is not sent again.
+Send all of these (the ad sizes, then the clip) before reading any. A job that answers `completed` has its result in
+that answer. Read the ones that answered `processing` in one `wait_for_jobs` that lists every one of them: one item
+per job, its `endpoint_id`, `request_id`, `status_url` and `response_url` copied character for character from that
+job's own `run_model` answer, never typed from memory or worked out from another job's handles (fal refuses a list
+with one wrong handle and answers none of it). Each job keeps its index even when a job before it is not in the list:
+the ad sizes at indexes 0 to 11 in the order sent (pick 1's four sizes at 0 to 3, pick 2's at 4 to 7, pick 3's at 8
+to 11; with fewer picks, the same order without gaps), the clip at the next index (0 when there are no ad sizes).
+Re-read only the pending ones, as in step 6. A job fal refuses or fails is not sent again.
 
 Save each completed ad size to `media/ad-<pick>-<size>.<ext>` (`media/ad-1-9x16.png`) and the clip to
-`media/hero.mp4`, each from the URL its own job answered, copied from that job's entry at its `index` as in step 6:
-the job at index 0 is pick 1's 1:1, index 7 pick 2's 16:9, index 8 pick 3's 1:1.
+`media/hero.mp4`, each from the URL its own job answered, copied from that job's own answer as in step 6 (its entry at
+its `index` when a `wait_for_jobs` completed it): the job at index 0 is pick 1's 1:1, index 7 pick 2's 16:9, index 8
+pick 3's 1:1.
 
 ## 9. Answer
 
@@ -254,8 +260,8 @@ two lines.
 
 **When something fails.** A job fal refuses or fails is never sent again, and nothing is paid for in its place:
 finish every job that doesn't need it, save what exists, and answer `partial`. A refused shot is not picked; with
-fewer than 3 shots completed, the ad sizes are made for the picks there are. A job that answers `pending` is followed
-with `wait_for_jobs`, never resubmitted. After a lost reply (a timeout, or an answer you can't read), call
+fewer than 3 shots completed, the ad sizes are made for the picks there are. A job that answers `processing` or
+`pending` is followed with `wait_for_jobs`, never run again. After a lost reply (a timeout, or an answer you can't read), call
 `get_submission` with the job's own key before anything else and follow the handles it answers; `not_found` or
 `submission_unknown` makes that job failed, never a new paid job. If a `web_save` fails, the entry says
 `saved: false` with its fal URL.

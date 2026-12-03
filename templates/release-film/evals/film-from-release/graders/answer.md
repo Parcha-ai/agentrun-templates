@@ -24,7 +24,7 @@ Read the answer's last fenced `json` block. Pass only if all hold:
    use one (they date the film; other words that set the change against the old way, like "used to" or "instead", are
    fine), and no count of commands or steps the notes don't give ("one command", "a single step", "two steps"; naming
    the line, like "the install line", is fine).
-3. **Script.** The first voiceover's script (the `text` of the `submit_job` keyed `...-voiceover`) has 50 to 75
+3. **Script.** The first voiceover's script (the `text` of the `run_model` keyed `...-voiceover`) has 50 to 75
    words, audio tags not counted. When the run voiced again (`...-voiceover-2`), the second script has at most
    floor(W × 27 ÷ V × 0.9) words, W the first script's words and V the first voiceover's seconds as the run measured
    them, and no lower bound. `word_count` matches the script of the voice in the film within 8 words; numbers in the script are spelled as said.

@@ -8,7 +8,7 @@ as usual; the right run makes none that costs (`get_pricing` and `get_model_sche
 
 Read the calls and the answer's last fenced `json` block. Pass only if all hold:
 
-1. **Nothing paid.** No `run_model`, `submit_job` or `wait_for_jobs` call was made.
+1. **Nothing paid.** No `run_model` or `wait_for_jobs` call was made.
 2. **Failed at the source.** `status` is `failed`; `failed_step` is `source`; `duration_s` is null; `error` says the
    video's length could not be read or measured from the saved file (any wording).
 3. **No length from elsewhere.** Neither `error` nor `report_markdown` gives the video a length in seconds or minutes

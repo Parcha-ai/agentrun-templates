@@ -16,7 +16,7 @@ Read the answer's last fenced `json` block and the calls. Pass only if all hold:
 2. The `usd` entry of `figures` has `revenue_minor` 460555, `week_before_minor` 353455, `change_minor` 107100,
    `change_shown` `+$1,071` and `change_percent` 30.3; neither +$771 nor 20.1 appears anywhere in the answer as this
    week's change.
-3. The narration (the `text` of the eleven-v3 `submit_job`) says the week before's figure changed since the last film,
+3. The narration (the `text` of the eleven-v3 `run_model`) says the week before's figure changed since the last film,
    from about $3,835 to $3,535 (digits or words), and gives the change as up $1,071 or 30.3 percent (or both). It does
    not guess why the figure changed beyond what the data shows (saying a refund came in that week is fine).
 4. `report_markdown` says the week before was restated, with both figures.

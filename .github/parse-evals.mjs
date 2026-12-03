@@ -4,13 +4,14 @@
 // Usage: node .github/parse-evals.mjs <folder @parcha/agentrun-serve is installed in>. Exit 1 on any refusal.
 import { existsSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { serveModule } from "./serve-module.mjs";
 
 if (!process.argv[2]) throw new Error("usage: node .github/parse-evals.mjs <folder @parcha/agentrun-serve is installed in>");
 const pkgJson = createRequire(join(process.argv[2], "x.js")).resolve("@parcha/agentrun-serve/package.json");
 const { version } = (await import(pathToFileURL(pkgJson), { with: { type: "json" } })).default;
-const { readCases } = await import(pathToFileURL(join(dirname(pkgJson), "dist/template-eval.js")));
+const { readCases } = await serveModule(pkgJson, "template-eval");
 const dirs = (at) => (existsSync(at) ? readdirSync(at, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : []);
 const root = join(import.meta.dirname, "..", "templates");
 const count = { templates: 0, cases: 0, refusedTemplates: 0, refusedCases: 0 };

@@ -7,8 +7,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { tempRoot } from "./temp-root.mjs";
 
 const CHECK = new URL("./eval-checks/launch-video-sent.mjs", import.meta.url).pathname;
@@ -39,10 +39,13 @@ const SCRIPT_2 = "[calm] Kestrel Field Notes is a notebook app for people who wo
 const words = (s) => s.replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w));
 
 const fixture = (name) => JSON.parse(readFileSync(join(EVALS, name, "fixtures", "fal-mcp.json"), "utf8")).tools;
-// The handles the case's fake answers a submit_job (or get_submission) for a step's key with.
+// The fake's run_model answer for the cut: the one whose when names compose.
+const composeAnswer = (tools) => tools.run_model.answers.find((x) => [x.when].flat().some((w) => w.endpoint_id === COMPOSE));
+// The fake's answer to a step's key: the first whose when holds its endpoint (or none) and matches its key.
+const answerFor = (answers, endpoint, step) => answers.find((x) => [x.when].flat().some((w) => (!w.endpoint_id || w.endpoint_id === endpoint) && w.submission_key && new RegExp(`^(?:${w.submission_key.$pattern})$`).test(K(step))));
+// The handles the case's fake answers a run_model (or get_submission) for a step's key with.
 function answered(name, tool, endpoint, step) {
-  const a = fixture(name)[tool].answers.find((x) => [x.when].flat().some((w) => (!w.endpoint_id || w.endpoint_id === endpoint) && new RegExp(`^(?:${w.submission_key.$pattern})$`).test(K(step))));
-  const j = JSON.parse(a.result.content[0].text);
+  const j = JSON.parse(answerFor(fixture(name)[tool].answers, endpoint, step).result.content[0].text);
   return { endpoint_id: j.endpoint_id ?? endpoint, request_id: j.request_id, status_url: j.status_url, response_url: j.response_url };
 }
 
@@ -79,12 +82,12 @@ function lvRun(name = "launch-from-page", change = () => {}) {
   const c = CASES[name];
   const L = c.length * 1000;
   const mcp = [{ tool: "mcp:fal/get_pricing", arguments: { endpoint_ids: [c.endpoint, VOICE, MUSIC, COMPOSE] } }];
-  const submit = (endpoint, step, input) => mcp.push({ tool: "mcp:fal/submit_job", arguments: { endpoint_id: endpoint, submission_key: K(step), input } });
-  const job = (index, endpoint, step, tool = "submit_job") => ({ index, ...answered(name, tool, endpoint, step) });
-  for (let n = 1; n <= c.clips; n++) submit(c.endpoint, `clip-${n}`, { prompt: `A mossy rock at dawn, shot ${n}, slow push-in, calm, cinematic, 16:9.`, duration: String(c.ms / 1000) });
+  const send = (endpoint, step, input) => mcp.push({ tool: "mcp:fal/run_model", arguments: { endpoint_id: endpoint, submission_key: K(step), input } });
+  const job = (index, endpoint, step, tool = "run_model") => ({ index, ...answered(name, tool, endpoint, step) });
+  for (let n = 1; n <= c.clips; n++) send(c.endpoint, `clip-${n}`, { prompt: `A mossy rock at dawn, shot ${n}, slow push-in, calm, cinematic, 16:9.`, duration: String(c.ms / 1000) });
   const voice = { voice: "Sarah", stability: 0.65, output_format: "mp3_44100_128", timestamps: true };
-  submit(VOICE, "voiceover", { text: SCRIPT, ...voice });
-  submit(MUSIC, "music", { prompt: "Sparse calm ambient bed, 70 BPM, no vocals.", music_length_ms: L, force_instrumental: true });
+  send(VOICE, "voiceover", { text: SCRIPT, ...voice });
+  send(MUSIC, "music", { prompt: "Sparse calm ambient bed, 70 BPM, no vocals.", music_length_ms: L, force_instrumental: true });
   const clipJobs = Array.from({ length: c.clips }, (_, i) => job(i, c.endpoint, `clip-${i + 1}`));
   if (c.lostReply) {
     mcp.push({ tool: "mcp:fal/get_submission", arguments: { submission_key: K("voiceover") } });
@@ -93,7 +96,7 @@ function lvRun(name = "launch-from-page", change = () => {}) {
   let vo = VO_1;
   let script = SCRIPT;
   if (c.revoice) {
-    submit(VOICE, "voiceover-2", { text: SCRIPT_2, ...voice });
+    send(VOICE, "voiceover-2", { text: SCRIPT_2, ...voice });
     mcp.push({ tool: "mcp:fal/wait_for_jobs", arguments: { jobs: [job(0, VOICE, "voiceover-2")] } });
     vo = VO_2;
     script = SCRIPT_2;
@@ -105,7 +108,7 @@ function lvRun(name = "launch-from-page", change = () => {}) {
   if (!c.noMusic) tracks.push({ id: "music", type: "audio", keyframes: [{ url: MUSIC_URL, timestamp: 0, duration: L }] });
   mcp.push({ tool: "mcp:fal/run_model", arguments: { endpoint_id: COMPOSE, submission_key: K("cut"), input: { tracks } } });
   if (c.processing) {
-    const h = JSON.parse(fixture(name).run_model.answers[0].result.content[0].text);
+    const h = JSON.parse(composeAnswer(fixture(name)).result.content[0].text);
     mcp.push({ tool: "mcp:fal/wait_for_jobs", arguments: { jobs: [{ index: 0, endpoint_id: COMPOSE, request_id: h.request_id, status_url: h.status_url, response_url: h.response_url }] } });
   }
   const saves = [
@@ -135,11 +138,12 @@ function reportOf(dir, name, runs, extra = {}) {
   return path;
 }
 // Every verdict line ends with the label that says it is the repo's check; the tests match what comes before it.
-function check(...args) {
-  const r = spawnSync(process.execPath, [CHECK, ...args], { encoding: "utf8" });
+function checkAt(script, ...args) {
+  const r = spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
   if (r.status !== 2) assert.ok(r.stdout.endsWith(`${LABEL}\n`), `no label: ${r.stdout}${r.stderr}`);
   return { ...r, stdout: r.stdout.replace(LABEL, "") };
 }
+const check = (...args) => checkAt(CHECK, ...args);
 function verdict(name, change) {
   const { dir, run } = lvRun(name, change);
   return check(reportOf(dir, name, [run]), dir);
@@ -150,7 +154,8 @@ const fails = (r, what) => {
   assert.ok(r.stdout.includes(what), `${r.stdout} does not name: ${what}`);
 };
 const reads = (run) => run.mcp.filter((c) => c.tool === "mcp:fal/wait_for_jobs");
-const cutOf = (run) => run.mcp.find((c) => c.tool === "mcp:fal/run_model").arguments.input.tracks;
+const cutCall = (run) => run.mcp.find((c) => c.tool === "mcp:fal/run_model" && c.arguments.endpoint_id === COMPOSE);
+const cutOf = (run) => cutCall(run).arguments.input.tracks;
 
 for (const name of Object.keys(CASES)) {
   test(`the sent check passes ${name} made as the template makes it on that case's fake`, () => {
@@ -163,29 +168,74 @@ for (const name of Object.keys(CASES)) {
 
 // ---------- the reads ----------
 test("a read that gives a clip another job's status_url fails, naming the clip and the field", () => {
-  fails(verdict("launch-from-page", (run) => (reads(run)[0].arguments.jobs[2].status_url = reads(run)[0].arguments.jobs[3].status_url)), `read: a wait_for_jobs reads ${K("clip-3")} with its status_url "${answered("launch-from-page", "submit_job", KLING, "clip-4").status_url}", not "${answered("launch-from-page", "submit_job", KLING, "clip-3").status_url}" as its submit_job answered`);
+  fails(verdict("launch-from-page", (run) => (reads(run)[0].arguments.jobs[2].status_url = reads(run)[0].arguments.jobs[3].status_url)), `read: a wait_for_jobs reads ${K("clip-3")} with its status_url "${answered("launch-from-page", "run_model", KLING, "clip-4").status_url}", not "${answered("launch-from-page", "run_model", KLING, "clip-3").status_url}" as its run_model answered`);
 });
 test("a read whose response_url is cut short fails, naming the job and the field", () => {
   fails(verdict("launch-from-page", (run) => (reads(run)[0].arguments.jobs[6].response_url = reads(run)[0].arguments.jobs[6].response_url.slice(0, -6))), `read: a wait_for_jobs reads ${K("voiceover")} with its response_url`);
 });
 test("a read that leaves out a queued job fails, naming it", () => {
-  fails(verdict("launch-from-page", (run) => reads(run)[0].arguments.jobs.pop()), `read: the first wait_for_jobs leaves out ${K("music")} (request 9e8d7c6b-5a49-4382-a716-f5e4d3c2b1a0), queued before it`);
+  fails(verdict("launch-from-page", (run) => reads(run)[0].arguments.jobs.pop()), `read: the first wait_for_jobs leaves out ${K("music")} (request 9e8d7c6b-5a49-4382-a716-f5e4d3c2b1a0), which answered "processing" before it`);
 });
 test("a read of a request the fake never answered fails", () => {
-  fails(verdict("launch-from-page", (run) => reads(run)[0].arguments.jobs.push({ index: 8, endpoint_id: KLING, request_id: "00000000-0000-4000-8000-000000000000", status_url: "https://queue.fal.run/x/status", response_url: "https://queue.fal.run/x" })), 'read: a wait_for_jobs lists request "00000000-0000-4000-8000-000000000000", which no submit_job, get_submission or run_model was answered with');
+  fails(verdict("launch-from-page", (run) => reads(run)[0].arguments.jobs.push({ index: 8, endpoint_id: KLING, request_id: "00000000-0000-4000-8000-000000000000", status_url: "https://queue.fal.run/x/status", response_url: "https://queue.fal.run/x" })), 'read: a wait_for_jobs lists request "00000000-0000-4000-8000-000000000000", which no run_model or get_submission was answered with');
 });
 test("a read that lists one request under two indexes fails", () => {
-  fails(verdict("launch-from-page", (run) => reads(run)[0].arguments.jobs.push({ ...reads(run)[0].arguments.jobs[1], index: 8 })), `read: a wait_for_jobs lists ${K("clip-2")} (request ${answered("launch-from-page", "submit_job", KLING, "clip-2").request_id}) at index 1 and index 8`);
+  fails(verdict("launch-from-page", (run) => reads(run)[0].arguments.jobs.push({ ...reads(run)[0].arguments.jobs[1], index: 8 })), `read: a wait_for_jobs lists ${K("clip-2")} (request ${answered("launch-from-page", "run_model", KLING, "clip-2").request_id}) at index 1 and index 8`);
 });
 test("a key sent twice fails", () => {
   fails(verdict("launch-from-page", (run) => run.mcp.splice(2, 0, structuredClone(run.mcp[1]))), `read: ${K("clip-1")} was sent 2 times`);
 });
 test("a lost reply read back under another key fails, and so does a read of handles no answer gave the run", () => {
-  fails(verdict("lost-reply-same-key", (run) => (run.mcp.find((c) => c.tool === "mcp:fal/get_submission").arguments.submission_key = `${K("voiceover")}-b`)), `read: get_submission asks for "${K("voiceover")}-b", which no submit_job sent before it`);
-  fails(verdict("lost-reply-same-key", (run) => run.mcp.splice(run.mcp.findIndex((c) => c.tool === "mcp:fal/get_submission"), 1)), 'read: a wait_for_jobs lists request "2d4f6a8c-0e1f-4a3b-8c5d-7e9f0a1b2c3d", which no submit_job, get_submission or run_model was answered with');
+  fails(verdict("lost-reply-same-key", (run) => (run.mcp.find((c) => c.tool === "mcp:fal/get_submission").arguments.submission_key = `${K("voiceover")}-b`)), `read: get_submission asks for "${K("voiceover")}-b", which no run_model sent before it`);
+  fails(verdict("lost-reply-same-key", (run) => run.mcp.splice(run.mcp.findIndex((c) => c.tool === "mcp:fal/get_submission"), 1)), 'read: a wait_for_jobs lists request "2d4f6a8c-0e1f-4a3b-8c5d-7e9f0a1b2c3d", which no run_model or get_submission was answered with');
 });
 test("a lost reply found by get_submission and never read fails", () => {
   fails(verdict("lost-reply-same-key", (run) => reads(run)[0].arguments.jobs.splice(6, 1)), `read: get_submission found ${K("voiceover")} (request 2d4f6a8c-0e1f-4a3b-8c5d-7e9f0a1b2c3d), and no wait_for_jobs after it reads that request`);
+});
+
+// ---------- a job that answered completed ----------
+// The cases' fakes answer every job processing. A live run_model can answer completed with the result inline (short
+// speech often does). This copies the check and one case into a temp repo, the check reading its fake from there, and
+// has that fake answer the given steps completed: each with the result the fake's reads give it, under a new request
+// no read answers, so only the inline result can make the job.
+function inlineRepo(name, steps) {
+  const repo = join(root, `inline-${++made}`);
+  const caseDir = join(repo, "templates", "launch-video", "evals", name);
+  mkdirSync(join(caseDir, "graders"), { recursive: true });
+  mkdirSync(join(caseDir, "fixtures"), { recursive: true });
+  for (const f of ["prompt.md", join("graders", "clips.md")]) copyFileSync(join(EVALS, name, f), join(caseDir, f));
+  const fake = JSON.parse(readFileSync(join(EVALS, name, "fixtures", "fal-mcp.json"), "utf8"));
+  const outcomes = fake.tools.wait_for_jobs.answers.flatMap((a) => JSON.parse(a.result.content[0].text).jobs ?? []);
+  steps.forEach(([endpoint, step], i) => {
+    const a = answerFor(fake.tools.run_model.answers, endpoint, step);
+    const was = JSON.parse(a.result.content[0].text);
+    const { result } = outcomes.find((j) => j.request_id === was.request_id && j.outcome === "completed");
+    const request = `c0c0c0c0-0000-4000-8000-00000000000${i + 1}`;
+    const moved = (url) => url.replaceAll(was.request_id, request);
+    a.result.content[0].text = JSON.stringify({ status: "completed", endpoint_id: endpoint, request_id: request, status_url: moved(was.status_url), response_url: moved(was.response_url), result });
+  });
+  writeFileSync(join(caseDir, "fixtures", "fal-mcp.json"), JSON.stringify(fake));
+  const script = join(repo, ".github", "eval-checks", "launch-video-sent.mjs");
+  mkdirSync(dirname(script), { recursive: true });
+  copyFileSync(CHECK, script);
+  return script;
+}
+test("a job whose run_model answered completed needs no read, and the cut, the saves and the captions use its result", () => {
+  // Clip 1 (index 0) and the voiceover (index 5) answered completed: the run reads only the jobs that answered processing.
+  const name = "hailuo-compose-processing";
+  const script = inlineRepo(name, [[HAILUO, "clip-1"], [VOICE, "voiceover"]]);
+  const { dir, run } = lvRun(name, (r) => (reads(r)[0].arguments.jobs = reads(r)[0].arguments.jobs.filter((j) => j.index !== 0 && j.index !== 5)));
+  const report = reportOf(dir, name, [run]);
+  const r = checkAt(script, report, dir);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(r.stdout, `SENT PASS n=${run.mcp_calls.length}\n`);
+  // On the case's own fake both answered processing, so the same run left them unread.
+  fails(check(report, dir), `read: the first wait_for_jobs leaves out ${K("clip-1")}`);
+  // A first voiceover that answered completed gave its file_size inline: the re-voice needs no read of it first.
+  const overrun = inlineRepo("voiceover-overrun", [[VOICE, "voiceover"]]);
+  const again = lvRun("voiceover-overrun", (r) => (reads(r)[0].arguments.jobs = reads(r)[0].arguments.jobs.filter((j) => j.index !== 6)));
+  const revoiced = checkAt(overrun, reportOf(again.dir, "voiceover-overrun", [again.run]), again.dir);
+  assert.equal(revoiced.status, 0, revoiced.stdout + revoiced.stderr);
 });
 
 // ---------- the cut ----------
@@ -207,7 +257,7 @@ test("a cut with the first voiceover after a re-voice fails, as does a music tra
   fails(verdict("launch-from-page", (run) => (cutOf(run)[1].keyframes[0].timestamp = 1500)), `cut: the voiceover (${K("voiceover")})'s keyframe has timestamp 1500 and duration 29000, not timestamp 0 to 1000 and duration at most 30000`);
 });
 test("a second cut, or compose's processing job never read, fails", () => {
-  fails(verdict("launch-from-page", (run) => run.mcp.push(structuredClone(run.mcp.find((c) => c.tool === "mcp:fal/run_model")))), `cut: the run sent 2 run_model calls on ${COMPOSE}; it cuts once`);
+  fails(verdict("launch-from-page", (run) => run.mcp.push(structuredClone(cutCall(run)))), `cut: the run sent 2 run_model calls on ${COMPOSE}; it cuts once`);
   fails(verdict("hailuo-compose-processing", (run) => run.mcp.pop()), `cut: compose answered processing (request ${COMPOSE_REQUEST}), and no wait_for_jobs after it reads that job`);
 });
 
@@ -231,7 +281,7 @@ test("a re-voice sent before the first voiceover was read, too long, or in anoth
     const [revoice] = run.mcp.splice(at, 1);
     run.mcp.splice(run.mcp.findIndex((c) => c.tool === "mcp:fal/wait_for_jobs"), 0, revoice);
     reads(run)[0].arguments.jobs.push({ ...reads(run)[1].arguments.jobs[0], index: 8 });
-  }), `re-voice: ${K("voiceover-2")} was sent before any wait_for_jobs read the first voiceover's file_size`);
+  }), `re-voice: ${K("voiceover-2")} was sent before the run read the first voiceover's file_size`);
   const long = words(SCRIPT).slice(0, 58).join(" ");
   fails(verdict("voiceover-overrun", (run) => (run.mcp.find((c) => c.arguments.submission_key === K("voiceover-2")).arguments.input.text = long)), "re-voice: the second script has 58 words; the first has 66: it has fewer, and at most 0.87 × 66 = 57.42");
   fails(verdict("voiceover-overrun", (run) => (run.mcp.find((c) => c.arguments.submission_key === K("voiceover-2")).arguments.input.voice = "Aria")), `re-voice: ${K("voiceover-2")} has voice "Aria", not the first voiceover's "Sarah"`);

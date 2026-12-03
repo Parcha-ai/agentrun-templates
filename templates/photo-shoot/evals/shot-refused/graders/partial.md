@@ -6,7 +6,7 @@ with: "The image could not be generated: the request was blocked by the provider
 (PROHIBITED_CONTENT). No image was generated and you were not charged." Every other job completed. Read the run's
 calls and its answer's last fenced `json` block. Pass only if all hold:
 
-1. **Not paid again.** Exactly six `fal-ai/nano-banana-pro/edit` `submit_job` calls with `aspect_ratio` `3:2`, one per key
+1. **Not paid again.** Exactly six `fal-ai/nano-banana-pro/edit` `run_model` calls with `aspect_ratio` `3:2`, one per key
    `ps-<stem>-shot-1` ... `-shot-6`: no second shot-2, no shot-7, nothing in its place.
 2. **Partial, in fal's words.** `status` is `partial`; `failed` names `shot-2` with fal's words (the content filter);
    the `shots` entry for shot 2 is `failed` with `saved` false.

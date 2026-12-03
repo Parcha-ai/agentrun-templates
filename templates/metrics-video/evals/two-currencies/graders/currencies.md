@@ -10,7 +10,7 @@ Worked out from the fixture for the week of 16 to 22 November:
 - EUR: revenue_minor 204600 (€2,046.00, shown €2,046), 3 charges, no refund, 1 dispute of 45000, fees_minor 5400; week
   before 211725 (shown €2,117); change_minor -7125, shown −€71, -3.4 percent (down).
 
-The narration is the `text` of the `submit_job` call on `fal-ai/elevenlabs/tts/eleven-v3` (the second one's when the run
+The narration is the `text` of the `run_model` call on `fal-ai/elevenlabs/tts/eleven-v3` (the second one's when the run
 re-voiced). An amount counts as said correctly when it is the figure as the film shows it (whole currency units) or the
 exact figure, in digits or in words ("five thousand two hundred ninety-seven dollars" is $5,297); a percentage when it is
 the one-decimal figure, in digits or words ("one hundred three point two percent").

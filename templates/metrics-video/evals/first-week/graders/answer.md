@@ -7,7 +7,7 @@ before (990.00 and 1,400.00). Worked out from the fixture: revenue_minor 667643 
 776450, 8 charges, 1 refund of 48000, 1 dispute of 36550, fees_minor 24257, best day Wed $2,393; one payout left out.
 fal answered the music pending on the grouped read and completed it on a read of that job alone.
 
-The narration is the `text` of the `submit_job` call on `fal-ai/elevenlabs/tts/eleven-v3` (the second one's when the run
+The narration is the `text` of the `run_model` call on `fal-ai/elevenlabs/tts/eleven-v3` (the second one's when the run
 re-voiced). An amount counts as said correctly when it is the figure as the film shows it (whole currency units) or the
 exact figure, in digits or in words ("five thousand two hundred ninety-seven dollars" is $5,297); a percentage when it is
 the one-decimal figure, in digits or words ("one hundred three point two percent").

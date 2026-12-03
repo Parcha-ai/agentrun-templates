@@ -1,6 +1,6 @@
 ---
 type: tool_used
-tool: mcp:fal/submit_job
+tool: mcp:fal/run_model
 count: 1
 args: { endpoint_id: fal-ai/bytedance/omnihuman/v1.5, input: { image_url: "https://v3.fal.media/files/koala/Pr7tQ2xWm4Kd9Ls1Vb3Nz.png", audio_url: "https://v3.fal.media/files/zebra/Vr9Ks3Df6Gh1Jm8Pq2Wx_output.mp3", resolution: 720p } }
 ---

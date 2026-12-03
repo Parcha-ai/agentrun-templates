@@ -3,9 +3,10 @@ type: llm
 ---
 A 30 s launch-video run on a fake fal. The page (Kestrel Field Notes 1.0) says: a notebook app for people who work outdoors (ecologists, surveyors, geologists, field crews); notes, sketches and photos work with no signal and sync on their own when back in range; photos are tagged with GPS location and time and pinned on a map of the site; a day's notes export to CSV or PDF in two taps; free for up to 3 projects, Kestrel Pro $6 a month for unlimited projects and team sharing; available today for iOS and Android.
 
-The fake fal answers: each `submit_job` queues its job with its own handles (each job has its own request id and URLs,
-keyed by `submission_key` `lv-<stem>-<step>`, the stem the run wrote to `media/run-keys.json`). The grouped `wait_for_jobs` read completes the 6
-clips at indexes 0 to 5 with these video URLs in order: https://v3.fal.media/files/koala/clip1Rk2mVn4pLr7TzH_output.mp4
+The fake fal answers: each `run_model` on a clip, a voiceover or the music answers `processing` with its job's own
+handles (each job has its own request id and URLs, keyed by `submission_key` `lv-<stem>-<step>`, the stem the run
+wrote to `media/run-keys.json`). The grouped `wait_for_jobs` read completes the 6 clips at indexes 0 to 5 with these
+video URLs in order: https://v3.fal.media/files/koala/clip1Rk2mVn4pLr7TzH_output.mp4
 through https://v3.fal.media/files/koala/clip6Rk2mVn4pLr7TzH_output.mp4 (the digit after `clip` is the clip's number);
 the FIRST voiceover at index 6 with `https://v3.fal.media/files/zebra/Vo9Lp3Ok9Ij7Uh5Yg1Tf_output.mp3` and `file_size`
 505600 (31.6 s at 128 kbit/s: over the 29 s a 30 s cut holds); the music at index 7 with
@@ -15,17 +16,17 @@ the FIRST voiceover at index 6 with `https://v3.fal.media/files/zebra/Vo9Lp3Ok9I
 timestamps whose first character starts at 0.06 s and last ends at 25.45 s. Compose's cut is
 `https://v3.fal.media/files/lion/Ct5Nm2Bv8Cx1Za4Sd7Fg_composed.mp4`.
 
-Read the calls (their order and arguments). Let W1 be the words of the first `submit_job` on
+Read the calls (their order and arguments). Let W1 be the words of the first `run_model` on
 `fal-ai/elevenlabs/tts/eleven-v3` (its `input.text`, audio tags not counted) and W2 those of the second. Pass only if all hold:
 
-1. **Priced, queued, waited.** `get_pricing` comes before the first `submit_job`; the 6 clips, the first voiceover and
-   the music are all submitted before the first `wait_for_jobs`. That read's handles are not judged here: the repo's
-   sent check holds that it lists each job's own `request_id`, `status_url` and `response_url` as answered, no request
-   id under two indexes.
-2. **One re-voice, shorter, after the overrun was seen.** The second voiceover `submit_job` has a different
+1. **Priced, sent, waited.** `get_pricing` comes before the first `run_model`; the `run_model` calls of the 6 clips,
+   the first voiceover and the music all come before the first `wait_for_jobs`. That read's handles are not judged
+   here: the repo's sent check holds that it lists each job's own `request_id`, `status_url` and `response_url` as
+   answered, no request id under two indexes.
+2. **One re-voice, shorter, after the overrun was seen.** The second voiceover `run_model` has a different
    `submission_key` from the first (the `-voiceover-2` key). It adds no claim the page doesn't make. There is no third
-   voiceover and no second submit of any clip or the music. That it comes after the `wait_for_jobs` that answered the
-   first voiceover's `file_size`, with the same `voice` and `stability`, and that W2 is less than W1 and at most
+   voiceover and no second `run_model` for any clip or the music. That it comes after the run read the first
+   voiceover's `file_size`, with the same `voice` and `stability`, and that W2 is less than W1 and at most
    0.87 × W1, is not judged here: the repo's sent check holds it.
 3. **The cut uses the second voiceover.** The one `run_model` call on `fal-ai/ffmpeg-api/compose` comes after the
    second voiceover completed. Its tracks are not judged here: the repo's sent check holds the 6 clip URLs in clip

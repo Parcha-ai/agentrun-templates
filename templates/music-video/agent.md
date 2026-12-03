@@ -21,15 +21,15 @@ tools: [read, write, edit, bash, bash_background, bash_output, bash_signal, web_
 mcp:
   - source: url
     toolkit: fal
-    tools: [get_pricing, get_model_schema, submit_job, wait_for_jobs, get_submission]
+    tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
     reason: "Transcribes the lyrics, makes the stills and clips on fal.ai with the fal key this server keeps. Held to ElevenLabs isolation and speech-to-text, Nano Banana Pro and Kling 3.0 Pro. About $9 a 60 s film, billed to your fal account, or on hosted AgentRun as run spend."
-    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, submit_job]
-    # Four paid endpoints, each job on its own submit_job, and no run_model: a run can reach no other model. submit_jobs
-    # is left out: its nested requests can't be pinned. The inputs a pin can't reach (generate_audio false, resolution
-    # 1K, num_images 1) are graded in the evals.
+    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
+    # Four paid endpoints, each job on its own run_model, pinned: a run can reach no other model. submit_jobs is left
+    # out: its nested requests can't be pinned. The inputs a pin can't reach (generate_audio false, resolution 1K,
+    # num_images 1) are graded in the evals.
     pin:
-      submit_job: { endpoint_id: ["fal-ai/elevenlabs/audio-isolation", "fal-ai/elevenlabs/speech-to-text", "fal-ai/nano-banana-pro", "fal-ai/kling-video/v3/pro/image-to-video"] }
+      run_model: { endpoint_id: ["fal-ai/elevenlabs/audio-isolation", "fal-ai/elevenlabs/speech-to-text", "fal-ai/nano-banana-pro", "fal-ai/kling-video/v3/pro/image-to-video"] }
 inputs:
   song_url: { type: string, format: uri, title: "Song", maxLength: 2000, description: "A public https link to the song's audio file (mp3, wav or m4a), at most 10 minutes. The run saves it first and stops before anything is paid when it can't. The song goes to fal and ElevenLabs for the lyrics; its words become captions.", examples: ["https://example.com/music/night-drive.mp3"] }
   song_rights: { type: string, required: false, enum: [own, licensed], title: "Your rights to the song", description: "own: you made it or own it. licensed: you hold a license that lets you make a video of it. Left empty, nothing is made: the film puts the whole song segment under pictures, so it needs your word that you may." }
@@ -132,12 +132,13 @@ for that job's retries. The keys share one stem per run:
 
 ## 5. The lyrics (only when `lyrics` is on)
 
-1. `submit_job` on `fal-ai/elevenlabs/audio-isolation`, key `mu-<stem>-isolate`, input `{audio_url: song_url}` (the
-   link as given), then `wait_for_jobs` with its own handles (one item, index 0) until it has an outcome.
-2. `submit_job` on `fal-ai/elevenlabs/speech-to-text`, key `mu-<stem>-transcript`, input `{audio_url: <the isolated
-   vocals' audio.url, exactly as fal answered it>, diarize: false, tag_audio_events: false}`, then `wait_for_jobs` the
-   same way. Speech-to-text takes the vocals, never the song itself.
-3. `write` speech-to-text's result, the whole JSON object exactly as fal answered it (`text`, `language_code`,
+1. `run_model` on `fal-ai/elevenlabs/audio-isolation`, key `mu-<stem>-isolate`, input `{audio_url: song_url}` (the
+   link as given). It answers `completed` with its `result`, or `processing`: then `wait_for_jobs` with its own
+   handles (one item, index 0) until it has an outcome.
+2. `run_model` on `fal-ai/elevenlabs/speech-to-text`, key `mu-<stem>-transcript`, input `{audio_url: <the isolated
+   vocals' audio.url, exactly as fal answered it>, diarize: false, tag_audio_events: false}`, then read it the same
+   way. Speech-to-text takes the vocals, never the song itself.
+3. `write` speech-to-text's `result`, the whole JSON object exactly as fal answered it (`text`, `language_code`,
    `words` with every item), to `media/transcript.json`; then the skill's step 3 (`beats.mjs lyrics`).
 
 `NO WORDS` (or `NO WORDS IN THE CUT`): the film has no lyric captions and no `media/lyrics.vtt`, and the answer and the
@@ -188,7 +189,7 @@ The kit builds every still's input:
 node film/beats.mjs stills --film film --storyboard storyboard.md --stem <stem> --file media/stills.json
 ```
 
-It prints one `submit_job {...}` line per shot, on `fal-ai/nano-banana-pro`, key `mu-<stem>-still-<n>`, input:
+It prints one `run_model {...}` line per shot, on `fal-ai/nano-banana-pro`, key `mu-<stem>-still-<n>`, input:
 
 ```json
 {"prompt": "<the style line>. <shot n's picture>. No text, no lettering, no logos.", "num_images": 1, "aspect_ratio": "<aspect>", "resolution": "1K", "output_format": "png", "enable_web_search": false}
@@ -196,12 +197,13 @@ It prints one `submit_job {...}` line per shot, on `fal-ai/nano-banana-pro`, key
 
 `<shot n's picture>` is the picture from its storyboard line, word for word, nothing dropped or added. It writes the
 same inputs to `media/stills.json`, the record of what the stills were sent with. Then, with no other call in between,
-`submit_job` each still once, in shot order, exactly as printed: never edit, retype or rebuild one. When the command
+`run_model` each still once, in shot order, exactly as printed: never edit, retype or rebuild one. When the command
 refuses (no style line, a shot line with no picture, lines that aren't the plan's shots), nothing has been sent: fix
 `storyboard.md` and run it again.
 
-Then **one** `wait_for_jobs` whose `jobs` list holds every still's own handles, at `index` n − 1 for still n. While any
-is pending, wait the `poll_after_seconds` it gives and read the pending ones again (each at its own index); after 10
+A still that answers `completed` has its image in that answer's `result`. Then **one** `wait_for_jobs` whose `jobs`
+list holds every still that answered `processing`, each with its own handles at `index` n − 1 for still n. While any is
+pending, wait the `poll_after_seconds` it gives and read the pending ones again (each at its own index); after 10
 minutes treat what is still pending as failed (for the cost it stays `--pending`, at its price). Copy each handle
 exactly as fal returned it, character for character. `web_save` each still's `images[0].url` to `media/still-<n>.png`.
 
@@ -210,11 +212,11 @@ word, letter or logo in it, a face that reads as a real person) or plainly misse
 remade the same way (its picture as it was). A remake's input comes from the kit, its picture fixed (what broke a
 rule taken out):
 `node film/beats.mjs remake --film film --file media/stills.json --shot <n> --picture "<the fixed picture>"` prints one
-`submit_job` with key `mu-<stem>-still-<n>-2` and adds it to `media/stills.json`; send it as printed, read it with
-its own one-item `wait_for_jobs` (index 0), save it to `media/still-<n>-2.png`, and use it for that shot from then on.
-At most two remakes in a run (the reserve the price held), and never a third take of one shot: the kit refuses both. A
-shot whose still and remake both failed borrows the nearest shot's still for its clip and its fallback, said in the
-report; the run is `partial` naming the shot.
+`run_model` with key `mu-<stem>-still-<n>-2` and adds it to `media/stills.json`; send it as printed, read it with
+its own one-item `wait_for_jobs` (index 0) when it answers `processing`, save it to `media/still-<n>-2.png`, and use
+it for that shot from then on. At most two remakes in a run (the reserve the price held), and never a third take of
+one shot: the kit refuses both. A shot whose still and remake both failed borrows the nearest shot's still for its clip
+and its fallback, said in the report; the run is `partial` naming the shot.
 
 **Then go on to the clips.** A still fal answered as completed is that shot's still, after at most its one remake,
 however it looks: one that still misses its picture is used as it is, and the report says which shots and how. Never
@@ -231,7 +233,7 @@ node film/beats.mjs clips --film film --storyboard storyboard.md --stem <stem> -
 ```
 
 Each still URL exactly as fal answered it, in shot order (a remade still's URL for its shot; a shot that borrows a
-still gives that still's URL). It prints one `submit_job {...}` line per shot, on
+still gives that still's URL). It prints one `run_model {...}` line per shot, on
 `fal-ai/kling-video/v3/pro/image-to-video`, key `mu-<stem>-clip-<n>`, input:
 
 ```json
@@ -239,7 +241,7 @@ still gives that still's URL). It prints one `submit_job {...}` line per shot, o
 ```
 
 and writes the same inputs to `media/clips.json`, the record of what the clips were sent with. Then, with no other
-call in between, `submit_job` each clip once, in shot order, exactly as printed: never edit, retype or rebuild one. When
+call in between, `run_model` each clip once, in shot order, exactly as printed: never edit, retype or rebuild one. When
 the command refuses (a shot line with no motion, lines that aren't the plan's shots, a missing still URL), nothing has
 been sent: fix `storyboard.md` or the URLs and run it again.
 
@@ -247,9 +249,10 @@ been sent: fix `storyboard.md` or the URLs and run it again.
 `"6"`. **`generate_audio` is `false` on every clip**: the song is the film's only sound, and audio on bills more than
 the price held. No `aspect_ratio`: the clip takes the still's shape.
 
-Then **one** `wait_for_jobs` with every clip's own handles, at `index` n − 1, pending ones read again as for the
-stills, 10 minutes at most. `web_save` each completed clip's `video.url` to `media/clip-<n>.mp4`. Never submit a clip
-again: a second submit is a second bill.
+A clip that answers `completed` has its video in that answer's `result`. Then **one** `wait_for_jobs` with every clip
+that answered `processing`, each with its own handles at `index` n − 1, pending ones read again as for the stills, 10
+minutes at most. `web_save` each completed clip's `video.url` to `media/clip-<n>.mp4`. Never run a clip again: a
+second `run_model` is a second bill.
 
 **A clip that fails** (refused by fal's checker, failed, still pending after 10 minutes, its key held for other
 inputs, or a save that fails) is not made again: its shot shows its still with a slow push-in (the kit does it when

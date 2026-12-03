@@ -54,7 +54,7 @@ answer from `film/plan.json`). Exit 3: the song has no beat to cut on or is too 
 
 ## 3. The lyrics' times
 
-After speech-to-text (the agent's step 5), with its whole answer in `media/transcript.json`:
+After speech-to-text (the agent's step 5), with its whole `result` in `media/transcript.json`:
 
 ```sh
 node film/beats.mjs lyrics --film film --words media/transcript.json --vtt media/lyrics.vtt

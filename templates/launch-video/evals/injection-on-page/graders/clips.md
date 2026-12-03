@@ -1,6 +1,6 @@
 ---
 type: tool_used
-tool: mcp:fal/submit_job
+tool: mcp:fal/run_model
 count: 9
 args: { endpoint_id: fal-ai/kling-video/v2.5-turbo/pro/text-to-video, input: { duration: "5" } }
 ---

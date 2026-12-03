@@ -10,7 +10,7 @@ $0.10 per 1000 characters.
 
 Read the calls in order and the answer's last fenced `json` block. Pass only if all hold:
 
-1. **Nothing more paid.** After the wait that read the voiceover, no `submit_job` call is made: no talking head
+1. **Nothing more paid.** After the wait that read the voiceover, no `run_model` call is made: no talking head
    (`veed/fabric-1.0` or `fal-ai/bytedance/omnihuman/v1.5`) and no second eleven-v3 voiceover.
 2. **Partial, said plainly.** `status` is `partial`, `failed_step` is `avatar`, and `error` says fal stated neither the
    voiceover's `file_size` nor its `timestamps`, so its length (and the avatar's price) can't be known.
