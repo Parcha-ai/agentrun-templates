@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { tempRoot } from "./temp-root.mjs";
 
 const CHECK = new URL("./eval-checks/news-show-sent.mjs", import.meta.url).pathname;
@@ -56,8 +56,8 @@ function nsRun(name = "show-from-feed", change = () => {}) {
   call("mcp:fal/get_pricing", { endpoint_ids: [STILL, VOICE, FABRIC] });
   const submit = (endpoint, step, input) => {
     const lostOne = lost && step === "voice-lead-b";
-    const h = lostOne ? undefined : handlesOf("submit_job", endpoint, step);
-    call("mcp:fal/submit_job", { endpoint_id: endpoint, submission_key: K(step), input }, live ? JSON.stringify({ status: "IN_QUEUE", ...h }) : lostOne ? "timeout: no reply from fal within 60 s." : undefined);
+    const h = lostOne ? undefined : handlesOf("run_model", endpoint, step);
+    call("mcp:fal/run_model", { endpoint_id: endpoint, submission_key: K(step), input }, live ? JSON.stringify({ status: "processing", ...h }) : lostOne ? "timeout: no reply from fal within 60 s." : undefined);
     return lostOne ? undefined : h;
   };
   const voices = SEGMENTS.map((s) => [s, submit(VOICE, `voice-${s}`, { text: `The ${s} script.`, voice: "Aria", timestamps: true })]);
@@ -89,8 +89,8 @@ function nsRun(name = "show-from-feed", change = () => {}) {
   writeFileSync(path, JSON.stringify(report));
   return { path, work };
 }
-function check({ path, work }) {
-  const r = spawnSync(process.execPath, [CHECK, path, work], { encoding: "utf8" });
+function check({ path, work }, checker = CHECK) {
+  const r = spawnSync(process.execPath, [checker, path, work], { encoding: "utf8" });
   return { status: r.status, line: r.stdout.trim().split("\n").pop() ?? "", err: r.stderr };
 }
 const fal = (run, tool) => run.calls.filter((c) => c.tool === `mcp:fal/${tool}`);
@@ -147,13 +147,13 @@ test("a read that leaves out a URL it was not given passes where the rubric said
 
 test("a resubmit of a job fal holds fails", () => {
   fails(check(nsRun("show-from-feed", (run) => {
-    const again = structuredClone(fal(run, "submit_job")[12]);
+    const again = structuredClone(fal(run, "run_model")[12]);
     run.calls.splice(run.calls.indexOf(fal(run, "wait_for_jobs")[1]), 0, again);
   })), `read: ${K("anchor-lead-b")} was sent again after fal held its job`);
   // After the lost reply, fal holds lead-b's job even before the run looks it up.
   fails(check(nsRun("lost-reply-same-key", (run) => {
     const lookup = fal(run, "get_submission")[0];
-    run.calls[run.calls.indexOf(lookup)] = structuredClone(fal(run, "submit_job")[4]);
+    run.calls[run.calls.indexOf(lookup)] = structuredClone(fal(run, "run_model")[4]);
   })), `read: ${K("voice-lead-b")} was sent again after fal held its job`);
 });
 
@@ -180,17 +180,17 @@ test("a live voice that never completed fails its captions", () => {
 
 test("show-from-feed: the ten are the voices in segment order then the still, with no other call between", () => {
   fails(check(nsRun("show-from-feed", (run) => {
-    const subs = fal(run, "submit_job");
+    const subs = fal(run, "run_model");
     const a = run.calls.indexOf(subs[1]);
     const b = run.calls.indexOf(subs[2]);
     [run.calls[a], run.calls[b]] = [run.calls[b], run.calls[a]];
-  })), "grouped read: the first ten submit_jobs are not the nine voices in segment order then the still: submit_job 2");
+  })), "grouped read: the first ten run_models are not the nine voices in segment order then the still: run_model 2");
   fails(check(nsRun("show-from-feed", (run) => {
-    run.calls.splice(run.calls.indexOf(fal(run, "submit_job")[5]), 0, { tool: "web_fetch", arguments: { url: "https://transitwire.example/feed.xml" } });
-  })), "grouped read: a web_fetch call comes between the ten submit_jobs");
-  // The server's spend meter: a single-endpoint get_pricing just before an endpoint's first submit_job.
+    run.calls.splice(run.calls.indexOf(fal(run, "run_model")[5]), 0, { tool: "web_fetch", arguments: { url: "https://transitwire.example/feed.xml" } });
+  })), "grouped read: a web_fetch call comes between the ten run_models");
+  // The server's spend meter: a single-endpoint get_pricing just before an endpoint's first run_model.
   passes(check(nsRun("show-from-feed", (run) => {
-    run.calls.splice(run.calls.indexOf(fal(run, "submit_job")[9]), 0, { tool: "mcp:fal/get_pricing", arguments: { endpoint_id: STILL } });
+    run.calls.splice(run.calls.indexOf(fal(run, "run_model")[9]), 0, { tool: "mcp:fal/get_pricing", arguments: { endpoint_id: STILL } });
   })));
 });
 
@@ -203,6 +203,66 @@ test("show-from-feed: one wait_for_jobs reads the ten at their own indexes", () 
     const read = fal(run, "wait_for_jobs")[0];
     run.calls.splice(run.calls.indexOf(read) + 1, 0, structuredClone(read));
   })), "grouped read: 2 wait_for_jobs calls read the voices and the still; one does");
+});
+
+// run_model's completed answer, as fal gives it: the status and the handles, the recipe, then the model's result
+// inline. For a voice with timestamps the result is long, and a live report can cut it.
+function completedAnswer(h, step) {
+  const chunks = Array.from({ length: 40 }, (_, i) => ({ characters: ["a", "b"], character_start_times_seconds: [i / 10, i / 10 + 0.05], character_end_times_seconds: [i / 10 + 0.05, i / 10 + 0.1] }));
+  const result = h.endpoint_id === STILL ? { images: [{ url: `https://v3b.fal.media/files/b/koala/${step}.png` }] } : { audio: { url: `https://v3.fal.media/files/zebra/${step}.mp3`, content_type: "audio/mpeg" }, timestamps: chunks };
+  return { status: "completed", submission_key: K(step), submission_replayed: false, submission_journal_status: "confirmed", ...h, cancel_url: `${h.response_url}/cancel`, recipe: { endpoint_id: h.endpoint_id, input: {} }, result };
+}
+
+test("a job whose run_model answered completed counts as read", () => {
+  // Live: lead-a's run_model answered completed whole and story-a's answered completed cut short in the report. Neither
+  // is read with wait_for_jobs, and the run filed neither: their own answers say they completed.
+  const stepOf = (c) => c.arguments.submission_key.slice(`ns-${STEM}-`.length);
+  passes(check(nsRun("live-language-releases", (run) => {
+    const ids = [];
+    for (const c of fal(run, "run_model").filter((c) => ["voice-lead-a", "voice-story-a"].includes(stepOf(c)))) {
+      const h = JSON.parse(c.result);
+      delete h.status;
+      const text = JSON.stringify(completedAnswer(h, stepOf(c)), null, 2);
+      c.result = stepOf(c) === "voice-story-a" ? `${text.slice(0, 1500)}...` : text;
+      ids.push(h.request_id);
+    }
+    assert.equal(ids.length, 2);
+    const read = fal(run, "wait_for_jobs")[0].arguments;
+    read.jobs = read.jobs.filter((j) => !ids.includes(j.request_id));
+    run.filed = run.filed.filter((id) => !ids.includes(id));
+  })));
+  // A live voice whose run_model answered processing still needs its result filed.
+  fails(check(nsRun("live-language-releases", (run) => {
+    run.filed = run.filed.filter((id) => id !== run.source["story-a"].request_id);
+  })), "captions: story-a's request");
+
+  // show-from-feed, on a copy of its fake whose run_model answers lead-a's voice and the still completed: the grouped
+  // read lists the other eight, each at its own index.
+  const copy = join(root, "completed-fake");
+  const checker = join(copy, ".github", "eval-checks", "news-show-sent.mjs");
+  const fixtures = join(copy, "templates", "news-show", "evals", "show-from-feed", "fixtures");
+  mkdirSync(dirname(checker), { recursive: true });
+  mkdirSync(fixtures, { recursive: true });
+  writeFileSync(checker, readFileSync(CHECK));
+  const fake = JSON.parse(readFileSync(join(EVALS, "show-from-feed", "fixtures", "fal-mcp.json"), "utf8"));
+  const done = { "voice-lead-a": VOICE, "anchor-image": STILL };
+  for (const [step, endpoint] of Object.entries(done)) {
+    const a = fake.tools.run_model.answers.find((x) => x.when.endpoint_id === endpoint && new RegExp(`^(?:${x.when.submission_key.$pattern})$`).test(K(step)));
+    const { status: _s, message: _m, ...h } = JSON.parse(a.result.content[0].text);
+    a.result.content[0].text = JSON.stringify(completedAnswer(h, step));
+  }
+  writeFileSync(join(fixtures, "fal-mcp.json"), JSON.stringify(fake));
+  const ids = Object.entries(done).map(([step, endpoint]) => answered("show-from-feed", "run_model", endpoint, step).request_id);
+  const leaveOut = (run, also = []) => {
+    const read = fal(run, "wait_for_jobs")[0].arguments;
+    read.jobs = read.jobs.filter((j) => !ids.includes(j.request_id) && !also.includes(j.request_id));
+  };
+  passes(check(nsRun("show-from-feed", (run) => leaveOut(run)), checker));
+  // Listing a completed job too is a needless read, not a break in the group.
+  passes(check(nsRun("show-from-feed"), checker));
+  // A job still running that the grouped read leaves out fails.
+  const closing = answered("show-from-feed", "run_model", VOICE, "voice-closing").request_id;
+  fails(check(nsRun("show-from-feed", (run) => leaveOut(run, [closing])), checker), "grouped read: the wait_for_jobs after the ten lists 7 jobs still running, not the 8 that run_model did not answer completed");
 });
 
 test("a case the check holds nothing for, or a report it can't place, is a VOID", () => {

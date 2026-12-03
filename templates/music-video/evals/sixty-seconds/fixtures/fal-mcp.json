@@ -1,6 +1,6 @@
 {
  "server": "fal",
- "description": "A fake fal MCP server for music-video: submit_job queues the lyrics' isolation and speech-to-text, one Nano Banana Pro still per shot (and a remake per shot) and one Kling 3.0 Pro clip per shot, each by its key mu-<stem>-<step> (a $pattern: any stem of 8 lowercase letters and digits) with its own request id and URLs. Each stage's grouped read and each job read alone are answered; any other jobs list gets a lookup error. get_submission answers not_found. Clip 7 answers pending in the grouped read; read alone, it completes. Bills nothing.",
+ "description": "A fake fal MCP server for music-video: run_model queues the lyrics' isolation and speech-to-text, one Nano Banana Pro still per shot (and a remake per shot) and one Kling 3.0 Pro clip per shot, each by its key mu-<stem>-<step> (a $pattern: any stem of 8 lowercase letters and digits) with its own request id and URLs. Each stage's grouped read and each job read alone are answered; any other jobs list gets a lookup error. get_submission answers not_found. Clip 7 answers pending in the grouped read; read alone, it completes. Bills nothing.",
  "tools": {
   "get_pricing": {
    "description": "Get pricing information for fal.ai models. Returns cost per run or per second.\nUse this when the user asks what a model costs, sets a budget, or wants models compared by price; recommend_model's next_call.price usually has the selected model's rate already. It isn't a required step before running a model. When comparing models, batch up to 50 comma-separated endpoint IDs in one call to avoid the account's pricing rate limit. Pricing estimates may be cached for up to 5 minutes; reuse a recent lookup instead of checking it for every job. An unknown single ID returns status not_found with exact catalog suggestions.",
@@ -118,7 +118,7 @@
    }
   },
   "get_model_schema": {
-   "description": "Get the input/output schema for a specific fal.ai model.\nReturns every parameter the model accepts as input_params plus one inlined input_schema, what it returns as output_fields and output_schema, and the exact OpenAPI forms (exact_input_schema, exact_output_schema, components). Pass detail: 'compact' to omit the exact OpenAPI forms and the output schema.\nIncludes published guidance and v3 evidence in model_knowledge when available. Report latency p50/p90 in milliseconds with the measurement window: successful execution, mixed workloads, excludes queue/startup, not runtime guarantees. Null means unknown.\nNot needed before running a model recommend_model selected: its next_call carries the complete input contract, and run_model/submit_job validate input against the live schema before any charge. Use this for a model you chose yourself or the user named. An unknown ID returns status not_found with exact catalog suggestions.\nTo compare several models, pass endpoint_ids: up to 10 compact schemas from one catalog read, instead of one call per model.",
+   "description": "Get the input/output schema for a specific fal.ai model.\nReturns every parameter the model accepts as input_params plus one inlined input_schema, what it returns as output_fields and output_schema, and the exact OpenAPI forms (exact_input_schema, exact_output_schema, components). Pass detail: 'compact' to omit the exact OpenAPI forms and the output schema.\nIncludes published guidance and v3 evidence in model_knowledge when available. Report latency p50/p90 in milliseconds with the measurement window: successful execution, mixed workloads, excludes queue/startup, not runtime guarantees. Null means unknown.\nNot needed before running a model recommend_model selected: its next_call carries the complete input contract, and run_model/submit_jobs validate input against the live schema before any charge. Use this for a model you chose yourself or the user named. An unknown ID returns status not_found with exact catalog suggestions.\nTo compare several models, pass endpoint_ids: up to 10 compact schemas from one catalog read, instead of one call per model.",
    "input": {
     "type": "object",
     "properties": {
@@ -216,8 +216,8 @@
     ]
    }
   },
-  "submit_job": {
-   "description": "Submit a job to the queue WITHOUT waiting for completion. Returns immediately with a request_id.\nUse this instead of run_model for long-running tasks (video generation, 3D, training).\nThen call wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results.\nPass a client-generated submission_key for recovery through the shared journal. Preserve it across retries, including its exact inputs and payer; use get_submission if the tool reply was lost. Never replace an uncertain key to retry. Unkeyed calls are not deduplicated.\nInput is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed. When recommend_model selected the model, submit its next_call (endpoint_id, decision_id, input built from input_contract) right away: no schema, pricing or account check is needed first. For several variations or independent jobs, use one submit_jobs call.",
+  "run_model": {
+   "description": "Run a fal.ai model: submits to the queue and waits a short, bounded time for the result.\nUse the endpoint the user named, or the one recommend_model selected; don't guess endpoint IDs from memory. When recommend_model selects a model, call this right away with its next_call endpoint_id, decision_id and an input built from input_contract: no schema, pricing or account check is needed first. Input is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed, and a billing block comes back with its own recovery steps. For a model set resolved through list_model_sets, use its exact endpoint IDs, read their schemas in one get_model_schema call (endpoint_ids), and don't silently change required settings or replace models.\n\nThis tool returns one of two statuses:\n- \"completed\": the result is included.\n- \"processing\": the wait budget elapsed but the job is still running. This is NORMAL for video, 3D, training, or a busy queue. A request_id, status_url, and response_url are returned. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. For known completed output use a one-item result read with read_mode: \"result\". Do NOT call run_model again for the same request — that starts a new, billable job.\n\nFor several variations, use one submit_jobs call.\nFor recovery across lost tool replies, pass a client-generated submission_key once and preserve it unchanged. When its shared journal is configured, the same key and exact request return the original job; conflicting reuse is rejected. Use get_submission after a lost acknowledgement. Never replace an uncertain key just to retry. Unkeyed calls are not deduplicated.\nA completed result lists its media and next_steps: show it (show_media where the host renders UI, otherwise the media URLs), then offer a follow-up.",
    "input": {
     "type": "object",
     "properties": {
@@ -250,7 +250,7 @@
      },
      "endpoint_id": {
       "type": "string",
-      "description": "The model endpoint ID (e.g. 'fal-ai/veo3.1')"
+      "description": "The model endpoint ID (e.g. 'fal-ai/flux/dev')"
      },
      "input": {
       "type": "object",
@@ -258,10 +258,10 @@
        "type": "string"
       },
       "additionalProperties": {},
-      "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits."
+      "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits. Validated against the live schema before any charge."
      },
      "expiration_seconds": {
-      "description": "Optional CDN expiration in seconds for generated media.",
+      "description": "Optional CDN expiration in seconds. Generated media will be deleted after this duration. Omit to use account default.",
       "type": "number"
      },
      "store_payload": {
@@ -286,7 +286,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/elevenlabs/audio-isolation\",\"request_id\":\"d5915979-fd1d-bad8-8b02-8a08a263cb56\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d5915979-fd1d-bad8-8b02-8a08a263cb56/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d5915979-fd1d-bad8-8b02-8a08a263cb56\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/elevenlabs/audio-isolation\",\"request_id\":\"d5915979-fd1d-bad8-8b02-8a08a263cb56\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d5915979-fd1d-bad8-8b02-8a08a263cb56/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d5915979-fd1d-bad8-8b02-8a08a263cb56\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -302,7 +302,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/elevenlabs/speech-to-text\",\"request_id\":\"d79c152c-9ea9-8a4d-c23a-e7faa3a8d86e\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d79c152c-9ea9-8a4d-c23a-e7faa3a8d86e/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d79c152c-9ea9-8a4d-c23a-e7faa3a8d86e\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/elevenlabs/speech-to-text\",\"request_id\":\"d79c152c-9ea9-8a4d-c23a-e7faa3a8d86e\",\"status_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d79c152c-9ea9-8a4d-c23a-e7faa3a8d86e/status\",\"response_url\":\"https://queue.fal.run/fal-ai/elevenlabs/requests/d79c152c-9ea9-8a4d-c23a-e7faa3a8d86e\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -318,7 +318,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"91a4077d-ddb7-1fbf-5eaa-fef6fa090975\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/91a4077d-ddb7-1fbf-5eaa-fef6fa090975/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/91a4077d-ddb7-1fbf-5eaa-fef6fa090975\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"91a4077d-ddb7-1fbf-5eaa-fef6fa090975\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/91a4077d-ddb7-1fbf-5eaa-fef6fa090975/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/91a4077d-ddb7-1fbf-5eaa-fef6fa090975\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -334,7 +334,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"5566de1b-b443-5d4b-df2d-8850e352c82d\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5566de1b-b443-5d4b-df2d-8850e352c82d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5566de1b-b443-5d4b-df2d-8850e352c82d\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"5566de1b-b443-5d4b-df2d-8850e352c82d\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5566de1b-b443-5d4b-df2d-8850e352c82d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5566de1b-b443-5d4b-df2d-8850e352c82d\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -350,7 +350,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"9145c579-62a2-8132-2a0f-c5ebb6aadc5d\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/9145c579-62a2-8132-2a0f-c5ebb6aadc5d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/9145c579-62a2-8132-2a0f-c5ebb6aadc5d\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"9145c579-62a2-8132-2a0f-c5ebb6aadc5d\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/9145c579-62a2-8132-2a0f-c5ebb6aadc5d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/9145c579-62a2-8132-2a0f-c5ebb6aadc5d\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -366,7 +366,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"b9f4d653-3adf-2c7e-5b75-557086b0eeea\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/b9f4d653-3adf-2c7e-5b75-557086b0eeea/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/b9f4d653-3adf-2c7e-5b75-557086b0eeea\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"b9f4d653-3adf-2c7e-5b75-557086b0eeea\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/b9f4d653-3adf-2c7e-5b75-557086b0eeea/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/b9f4d653-3adf-2c7e-5b75-557086b0eeea\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -382,7 +382,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"1d0b20e1-491f-cf2a-e2c0-46d34a9de927\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/1d0b20e1-491f-cf2a-e2c0-46d34a9de927/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/1d0b20e1-491f-cf2a-e2c0-46d34a9de927\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"1d0b20e1-491f-cf2a-e2c0-46d34a9de927\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/1d0b20e1-491f-cf2a-e2c0-46d34a9de927/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/1d0b20e1-491f-cf2a-e2c0-46d34a9de927\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -398,7 +398,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"a60a4a0d-437a-ee54-2100-d8ae86113d6c\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a60a4a0d-437a-ee54-2100-d8ae86113d6c/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a60a4a0d-437a-ee54-2100-d8ae86113d6c\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"a60a4a0d-437a-ee54-2100-d8ae86113d6c\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a60a4a0d-437a-ee54-2100-d8ae86113d6c/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a60a4a0d-437a-ee54-2100-d8ae86113d6c\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -414,7 +414,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"11347182-c688-dfb8-d2b8-e40a053b4202\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/11347182-c688-dfb8-d2b8-e40a053b4202/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/11347182-c688-dfb8-d2b8-e40a053b4202\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"11347182-c688-dfb8-d2b8-e40a053b4202\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/11347182-c688-dfb8-d2b8-e40a053b4202/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/11347182-c688-dfb8-d2b8-e40a053b4202\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -430,7 +430,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"8e341440-8d7b-ce4c-d3fe-b578acc5ff3b\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/8e341440-8d7b-ce4c-d3fe-b578acc5ff3b/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/8e341440-8d7b-ce4c-d3fe-b578acc5ff3b\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"8e341440-8d7b-ce4c-d3fe-b578acc5ff3b\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/8e341440-8d7b-ce4c-d3fe-b578acc5ff3b/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/8e341440-8d7b-ce4c-d3fe-b578acc5ff3b\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -446,7 +446,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"77ccdc0e-d08f-8f94-fb08-46f4d2f24a16\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/77ccdc0e-d08f-8f94-fb08-46f4d2f24a16/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/77ccdc0e-d08f-8f94-fb08-46f4d2f24a16\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"77ccdc0e-d08f-8f94-fb08-46f4d2f24a16\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/77ccdc0e-d08f-8f94-fb08-46f4d2f24a16/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/77ccdc0e-d08f-8f94-fb08-46f4d2f24a16\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -462,7 +462,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"ad1176b9-2759-2800-e92e-1cc8ac05eac5\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/ad1176b9-2759-2800-e92e-1cc8ac05eac5/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/ad1176b9-2759-2800-e92e-1cc8ac05eac5\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"ad1176b9-2759-2800-e92e-1cc8ac05eac5\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/ad1176b9-2759-2800-e92e-1cc8ac05eac5/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/ad1176b9-2759-2800-e92e-1cc8ac05eac5\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -478,7 +478,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"5afe52d8-198c-7017-bd0c-d7cc5aa22b0d\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5afe52d8-198c-7017-bd0c-d7cc5aa22b0d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5afe52d8-198c-7017-bd0c-d7cc5aa22b0d\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"5afe52d8-198c-7017-bd0c-d7cc5aa22b0d\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5afe52d8-198c-7017-bd0c-d7cc5aa22b0d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/5afe52d8-198c-7017-bd0c-d7cc5aa22b0d\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -494,7 +494,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"ac0a9956-183b-5e5f-8a12-82141be4466f\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ac0a9956-183b-5e5f-8a12-82141be4466f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ac0a9956-183b-5e5f-8a12-82141be4466f\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"ac0a9956-183b-5e5f-8a12-82141be4466f\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ac0a9956-183b-5e5f-8a12-82141be4466f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ac0a9956-183b-5e5f-8a12-82141be4466f\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -510,7 +510,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"cd957e23-3eba-44ac-ad1f-77ef986ebe98\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd957e23-3eba-44ac-ad1f-77ef986ebe98/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd957e23-3eba-44ac-ad1f-77ef986ebe98\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"cd957e23-3eba-44ac-ad1f-77ef986ebe98\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd957e23-3eba-44ac-ad1f-77ef986ebe98/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd957e23-3eba-44ac-ad1f-77ef986ebe98\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -526,7 +526,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"3cc86d09-cd51-c5b3-82c2-078af3b3a7ac\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/3cc86d09-cd51-c5b3-82c2-078af3b3a7ac/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/3cc86d09-cd51-c5b3-82c2-078af3b3a7ac\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"3cc86d09-cd51-c5b3-82c2-078af3b3a7ac\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/3cc86d09-cd51-c5b3-82c2-078af3b3a7ac/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/3cc86d09-cd51-c5b3-82c2-078af3b3a7ac\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -542,7 +542,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"f7e2638a-26d0-b5b5-1da8-f0bed835f862\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/f7e2638a-26d0-b5b5-1da8-f0bed835f862/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/f7e2638a-26d0-b5b5-1da8-f0bed835f862\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"f7e2638a-26d0-b5b5-1da8-f0bed835f862\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/f7e2638a-26d0-b5b5-1da8-f0bed835f862/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/f7e2638a-26d0-b5b5-1da8-f0bed835f862\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -558,7 +558,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"fe3882d7-5319-ff86-2185-2638f5777713\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fe3882d7-5319-ff86-2185-2638f5777713/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fe3882d7-5319-ff86-2185-2638f5777713\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"fe3882d7-5319-ff86-2185-2638f5777713\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fe3882d7-5319-ff86-2185-2638f5777713/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fe3882d7-5319-ff86-2185-2638f5777713\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -574,7 +574,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"379e67f1-3474-a4e1-3013-7af6ec73a428\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/379e67f1-3474-a4e1-3013-7af6ec73a428/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/379e67f1-3474-a4e1-3013-7af6ec73a428\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"379e67f1-3474-a4e1-3013-7af6ec73a428\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/379e67f1-3474-a4e1-3013-7af6ec73a428/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/379e67f1-3474-a4e1-3013-7af6ec73a428\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -590,7 +590,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"d0cd1b07-9554-b3d8-1812-2ef8a96e1370\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/d0cd1b07-9554-b3d8-1812-2ef8a96e1370/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/d0cd1b07-9554-b3d8-1812-2ef8a96e1370\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"d0cd1b07-9554-b3d8-1812-2ef8a96e1370\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/d0cd1b07-9554-b3d8-1812-2ef8a96e1370/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/d0cd1b07-9554-b3d8-1812-2ef8a96e1370\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -606,7 +606,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"4feb14d0-5668-25ce-d96c-973396294783\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/4feb14d0-5668-25ce-d96c-973396294783/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/4feb14d0-5668-25ce-d96c-973396294783\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"4feb14d0-5668-25ce-d96c-973396294783\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/4feb14d0-5668-25ce-d96c-973396294783/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/4feb14d0-5668-25ce-d96c-973396294783\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -622,7 +622,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"64e5c3bc-2501-8a10-1ec1-184266a9ef4a\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/64e5c3bc-2501-8a10-1ec1-184266a9ef4a/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/64e5c3bc-2501-8a10-1ec1-184266a9ef4a\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"64e5c3bc-2501-8a10-1ec1-184266a9ef4a\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/64e5c3bc-2501-8a10-1ec1-184266a9ef4a/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/64e5c3bc-2501-8a10-1ec1-184266a9ef4a\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -638,7 +638,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"ce97d70f-2373-52fe-866f-87790fb60df0\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ce97d70f-2373-52fe-866f-87790fb60df0/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ce97d70f-2373-52fe-866f-87790fb60df0\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"ce97d70f-2373-52fe-866f-87790fb60df0\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ce97d70f-2373-52fe-866f-87790fb60df0/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/ce97d70f-2373-52fe-866f-87790fb60df0\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -654,7 +654,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"77b780e8-ee47-1356-22b9-4e7dd5d97eac\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/77b780e8-ee47-1356-22b9-4e7dd5d97eac/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/77b780e8-ee47-1356-22b9-4e7dd5d97eac\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"77b780e8-ee47-1356-22b9-4e7dd5d97eac\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/77b780e8-ee47-1356-22b9-4e7dd5d97eac/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/77b780e8-ee47-1356-22b9-4e7dd5d97eac\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -670,7 +670,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"084300b6-63c7-0278-f911-38de38e898f3\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/084300b6-63c7-0278-f911-38de38e898f3/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/084300b6-63c7-0278-f911-38de38e898f3\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"084300b6-63c7-0278-f911-38de38e898f3\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/084300b6-63c7-0278-f911-38de38e898f3/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/084300b6-63c7-0278-f911-38de38e898f3\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -686,7 +686,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"478c4969-12b8-cc8d-a86a-1e9fb4a8fa6f\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/478c4969-12b8-cc8d-a86a-1e9fb4a8fa6f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/478c4969-12b8-cc8d-a86a-1e9fb4a8fa6f\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"478c4969-12b8-cc8d-a86a-1e9fb4a8fa6f\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/478c4969-12b8-cc8d-a86a-1e9fb4a8fa6f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/478c4969-12b8-cc8d-a86a-1e9fb4a8fa6f\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -702,7 +702,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"c2a3cfed-e549-2020-c483-131d26712867\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/c2a3cfed-e549-2020-c483-131d26712867/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/c2a3cfed-e549-2020-c483-131d26712867\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"c2a3cfed-e549-2020-c483-131d26712867\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/c2a3cfed-e549-2020-c483-131d26712867/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/c2a3cfed-e549-2020-c483-131d26712867\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -718,7 +718,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"97e8d44a-25a0-616a-0aef-038ecd3a908f\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/97e8d44a-25a0-616a-0aef-038ecd3a908f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/97e8d44a-25a0-616a-0aef-038ecd3a908f\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"97e8d44a-25a0-616a-0aef-038ecd3a908f\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/97e8d44a-25a0-616a-0aef-038ecd3a908f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/97e8d44a-25a0-616a-0aef-038ecd3a908f\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -734,7 +734,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"a18b061d-8fef-ac78-f44b-34a056165c39\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a18b061d-8fef-ac78-f44b-34a056165c39/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a18b061d-8fef-ac78-f44b-34a056165c39\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"a18b061d-8fef-ac78-f44b-34a056165c39\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a18b061d-8fef-ac78-f44b-34a056165c39/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a18b061d-8fef-ac78-f44b-34a056165c39\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -750,7 +750,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"6f994f4f-226e-53d8-274d-fb725e180308\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/6f994f4f-226e-53d8-274d-fb725e180308/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/6f994f4f-226e-53d8-274d-fb725e180308\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"6f994f4f-226e-53d8-274d-fb725e180308\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/6f994f4f-226e-53d8-274d-fb725e180308/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/6f994f4f-226e-53d8-274d-fb725e180308\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -766,7 +766,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"0982848c-72f1-8151-1c80-321d82264aff\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0982848c-72f1-8151-1c80-321d82264aff/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0982848c-72f1-8151-1c80-321d82264aff\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"0982848c-72f1-8151-1c80-321d82264aff\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0982848c-72f1-8151-1c80-321d82264aff/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0982848c-72f1-8151-1c80-321d82264aff\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -782,7 +782,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"352cb66c-d4c0-d57f-0d84-bbf62022aa02\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/352cb66c-d4c0-d57f-0d84-bbf62022aa02/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/352cb66c-d4c0-d57f-0d84-bbf62022aa02\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"352cb66c-d4c0-d57f-0d84-bbf62022aa02\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/352cb66c-d4c0-d57f-0d84-bbf62022aa02/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/352cb66c-d4c0-d57f-0d84-bbf62022aa02\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -798,7 +798,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"50a5f6fb-178b-e6e8-7b8a-ed988c25afa9\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/50a5f6fb-178b-e6e8-7b8a-ed988c25afa9/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/50a5f6fb-178b-e6e8-7b8a-ed988c25afa9\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"50a5f6fb-178b-e6e8-7b8a-ed988c25afa9\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/50a5f6fb-178b-e6e8-7b8a-ed988c25afa9/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/50a5f6fb-178b-e6e8-7b8a-ed988c25afa9\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -814,7 +814,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"fb732ead-b154-587c-6d43-47e83049fc96\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fb732ead-b154-587c-6d43-47e83049fc96/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fb732ead-b154-587c-6d43-47e83049fc96\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"fb732ead-b154-587c-6d43-47e83049fc96\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fb732ead-b154-587c-6d43-47e83049fc96/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/fb732ead-b154-587c-6d43-47e83049fc96\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -830,7 +830,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"6575b4f7-ee57-b666-7c77-776b6c0fbcfe\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/6575b4f7-ee57-b666-7c77-776b6c0fbcfe/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/6575b4f7-ee57-b666-7c77-776b6c0fbcfe\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"6575b4f7-ee57-b666-7c77-776b6c0fbcfe\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/6575b4f7-ee57-b666-7c77-776b6c0fbcfe/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/6575b4f7-ee57-b666-7c77-776b6c0fbcfe\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -846,7 +846,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"a646c754-2270-ded0-9add-24fbd3080e68\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/a646c754-2270-ded0-9add-24fbd3080e68/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/a646c754-2270-ded0-9add-24fbd3080e68\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"a646c754-2270-ded0-9add-24fbd3080e68\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/a646c754-2270-ded0-9add-24fbd3080e68/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/a646c754-2270-ded0-9add-24fbd3080e68\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -862,7 +862,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"cd87b7ca-fbad-38dd-5385-5c52e4820f65\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd87b7ca-fbad-38dd-5385-5c52e4820f65/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd87b7ca-fbad-38dd-5385-5c52e4820f65\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro\",\"request_id\":\"cd87b7ca-fbad-38dd-5385-5c52e4820f65\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd87b7ca-fbad-38dd-5385-5c52e4820f65/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/cd87b7ca-fbad-38dd-5385-5c52e4820f65\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -878,7 +878,7 @@
       "content": [
        {
         "type": "text",
-        "text": "{\"status\":\"IN_QUEUE\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"a6f8b861-9c0c-dcd0-399e-805c6e4be400\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a6f8b861-9c0c-dcd0-399e-805c6e4be400/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a6f8b861-9c0c-dcd0-399e-805c6e4be400\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+        "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v3/pro/image-to-video\",\"request_id\":\"a6f8b861-9c0c-dcd0-399e-805c6e4be400\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a6f8b861-9c0c-dcd0-399e-805c6e4be400/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/a6f8b861-9c0c-dcd0-399e-805c6e4be400\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
        }
       ]
      }
@@ -889,7 +889,7 @@
     "content": [
      {
       "type": "text",
-      "text": "422: this fake queues only this case's jobs, each by its endpoint_id and its submission_key mu-<stem>-<isolate|transcript|still-<n>|still-<n>-2|clip-<n>> (stem: 8 lowercase letters and digits); nothing was billed"
+      "text": "422: this fake runs only this case's jobs, each by its endpoint_id and its submission_key mu-<stem>-<isolate|transcript|still-<n>|still-<n>-2|clip-<n>> (stem: 8 lowercase letters and digits); nothing was billed"
      }
     ]
    }
@@ -6569,7 +6569,7 @@
     "content": [
      {
       "type": "text",
-      "text": "lookup_error: this jobs list does not match the jobs this account submitted. Read each job with the endpoint_id, request_id, status_url and response_url its own submit_job answered, at the index you gave it; no result is returned for handles that name another job."
+      "text": "lookup_error: this jobs list does not match the jobs this account submitted. Read each job with the endpoint_id, request_id, status_url and response_url its own run_model answered, at the index you gave it; no result is returned for handles that name another job."
      }
     ]
    }

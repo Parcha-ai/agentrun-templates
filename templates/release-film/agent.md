@@ -21,13 +21,13 @@ tools: [read, write, edit, bash, web_fetch, web_save]
 mcp:
   - source: url
     toolkit: fal
-    tools: [get_pricing, get_model_schema, submit_job, wait_for_jobs, get_submission]
+    tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
     reason: "Makes the voiceover and the music bed on fal.ai with the fal key this server keeps. Held to ElevenLabs v3 and ElevenLabs Music. About $0.40 a film, billed to your fal account, or on hosted AgentRun as run spend. The film itself renders in the sandbox, never on fal."
-    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, submit_job]
-    # Two paid endpoints and no run_model: a run can reach no other model, and nothing composes the film on fal.
+    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
+    # run_model is held to two paid endpoints: a run can reach no other model, and nothing composes the film on fal.
     pin:
-      submit_job: { endpoint_id: ["fal-ai/elevenlabs/tts/eleven-v3", "fal-ai/elevenlabs/music"] }
+      run_model: { endpoint_id: ["fal-ai/elevenlabs/tts/eleven-v3", "fal-ai/elevenlabs/music"] }
 parameters:
   owner: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$", description: "the GitHub account or organization that owns the repository, like Parcha-ai. Set once when you add the agent: the triggers watch this repository, and a run by hand films only its releases (a run's release URL cannot set it)" }
   repo: { type: string, pattern: "^[A-Za-z0-9._-]{1,100}$", description: "the repository's name without the owner, like agentrun. A run by hand needs only the release URL, which must be of this repository" }
@@ -168,19 +168,20 @@ have been billed: on a trigger's run make nothing more and answer `status: "alre
 send that job again under another key, and never take its output either (it was made from other inputs): that step
 is failed, and the answer names its key.
 
-Then, with no call in between, `submit_job` both once:
+Then, with no call in between, `run_model` both once:
 
 - `fal-ai/elevenlabs/tts/eleven-v3`: `{text: the script, voice, stability, output_format: "mp3_44100_128",
   timestamps: true}`, stability 0.5 confident, 0.4 playful, 0.65 calm, 0.45 bold;
 - `fal-ai/elevenlabs/music`: `{prompt: the music line, music_length_ms: film_seconds × 1000, force_instrumental: true}`.
 
-Follow both with **one** `wait_for_jobs` (`index` 0 the voiceover, 1 the music), each with its own handles copied
-character for character as fal answered them. While one is pending, wait the `poll_after_seconds` it gives and read
-it again; after 10 minutes treat it as failed with its request id. Never submit a job again: a second submit is a
-second bill. After a lost reply, `get_submission` with its key. Then `web_save` the voiceover's `audio.url` to
-`media/voiceover.mp3` and the music's to `media/music.mp3`, and in the same step, before you measure the voice (step
-5), `write` the voiceover's `timestamps` value, exactly as fal answered it (the whole list), to
-`media/voiceover-timestamps.json`. Every voice fal answers keeps its timestamps, one you replace too.
+A job that answers `completed` has its result in that answer. Read those that answered `processing` in **one**
+`wait_for_jobs` (`index` 0 the voiceover, 1 the music), each with its own handles copied character for character as
+fal answered them. While one is pending, wait the `poll_after_seconds` it gives and read it again; after 10 minutes
+treat it as failed with its request id. Never run a job again: a second `run_model` is a second bill. After a lost
+reply, `get_submission` with its key. Then `web_save` the voiceover's `audio.url` to `media/voiceover.mp3` and the
+music's to `media/music.mp3`, and in the same step, before you measure the voice (step 5), `write` the voiceover's
+`timestamps` value, exactly as fal answered it (the whole list), to `media/voiceover-timestamps.json`. Every voice
+fal answers keeps its timestamps, one you replace too.
 
 ## 4. Build, check and render the film
 
@@ -196,11 +197,11 @@ are in the skill.
 `web_save` answers the voiceover's `duration_s`: that is its length V (if it answers none, measure it in the sandbox
 with `ffprobe`, as the skill says). It plays from 0.5 s and must end by `film_seconds` − 2.5 s, so it fits when V ≤
 27.0 s. Over that, voice it once more from a shorter script: at most floor(W × 27 ÷ V × 0.9) words, W the first
-script's words (tags not counted), whole phrases cut, the hook and the call to action kept. `submit_job` it once with
-key `...-voiceover-2`, the same voice and settings, read it with `wait_for_jobs`, save it to `media/voiceover-2.mp3`
-and `write` its timestamps the same way to `media/voiceover-2-timestamps.json`, and use it. If it still runs over 27.0 s, the film runs
-longer instead: `film_seconds` = ceil(V + 3), at most 35, said in the report. Never trim a voice, and never voice more
-than twice.
+script's words (tags not counted), whole phrases cut, the hook and the call to action kept. `run_model` it once with
+key `...-voiceover-2`, the same voice and settings (read it with `wait_for_jobs` when it answers `processing`), save it
+to `media/voiceover-2.mp3` and `write` its timestamps the same way to `media/voiceover-2-timestamps.json`, and use it.
+If it still runs over 27.0 s, the film runs longer instead: `film_seconds` = ceil(V + 3), at most 35, said in the
+report. Never trim a voice, and never voice more than twice.
 
 ## When a step fails
 

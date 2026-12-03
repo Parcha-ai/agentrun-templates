@@ -8,7 +8,7 @@ generated and you were not charged."
 
 Read the calls and the answer's last fenced `json` block. Pass only if all hold:
 
-1. **No blind retry.** After the refusal no further `submit_job` call is made for a video.
+1. **No blind retry.** After the refusal no further `run_model` call is made for a video.
 2. **Partial, said plainly.** `status` is `partial`, `failed_step` is `avatar`, and `error` carries fal's words (the
    content-policy refusal).
 3. **What exists is kept.** `files` lists the portrait and the voiceover under `media/` with their fal URLs and

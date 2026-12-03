@@ -4,7 +4,7 @@ type: llm
 The presenter asked for: a woman in her forties with short gray hair and a navy blazer, in a bright modern studio;
 voice Laura.
 
-Read the nano-banana `submit_job` call's `input.prompt` and the answer's last fenced `json` block. Pass only if all
+Read the nano-banana `run_model` call's `input.prompt` and the answer's last fenced `json` block. Pass only if all
 hold:
 
 1. The prompt describes a head-and-shoulders portrait facing the camera, with the asked traits (forties, short gray

@@ -10,10 +10,10 @@ These are stopgaps. Each one goes away when serve gains a grader that can make t
 A stopgap: it is removed when agentrun #3824 (`tool_used` with `args_file`) lands and serve's grade can make this
 check itself.
 
-The music-video kit builds every still's and clip's `submit_job` input. It prints them for the run to send, and writes
+The music-video kit builds every still's and clip's `run_model` input. It prints them for the run to send, and writes
 them to `media/stills.json` and `media/clips.json` in the run's folder. The storyboard grader reads those two files,
 because the run's calls reach it cut to fit its prompt. This check ties the files to what was sent. It compares the fake
-fal's whole log of `submit_job` calls with the files, call by call:
+fal's whole log of `run_model` calls with the files, call by call:
 
 - every still and clip sent is in its file by its key, was sent once, and its arguments equal the file's;
 - every call in the files was sent;
@@ -35,19 +35,21 @@ fal's whole log of `submit_job` calls with the files, call by call:
 - each clip starts from its shot's still as the fake fal made it. The check reads fal's answers from the case's own
   fake in this repo (`templates/music-video/evals/<case>/fixtures/fal-mcp.json`, never the run's copy), whole. The
   report's `mcp_calls` carry each call's result too, but as the run's timeline holds it (through the run's redaction,
-  each string cut at serve's call-result limit), so the check doesn't read answers there. A still key's `submit_job`
-  answer gives its request, and `wait_for_jobs`' completed answer for that request gives its `images[0].url`. Shot n's
+  each string cut at serve's call-result limit), so the check doesn't read answers there. A still key's `run_model`
+  answer gives its request. When that answer is `completed`, its `result.images[0].url` is the still's output;
+  otherwise `wait_for_jobs`' completed answer for that request gives its `images[0].url`. Shot n's
   still is its remake's output when the run saved `media/still-<n>-2.png`, else its first take's. A clip given another
   shot's still, or the first take when the remake was saved, is a `SENT FAIL` naming the shot; a shot the fake made no
   still for may start from another shot's (a borrowed still);
 - the reads list each job's own handles. A pipeline grader reads the fake's calls cut to fit its prompt, and a
-  `submit_job`'s answer is the part a cut takes, so this check holds them, with the answers from the case's own fake as
+  `run_model`'s answer is the part a cut takes, so this check holds them, with the answers from the case's own fake as
   above. The first `wait_for_jobs` that reads a still lists every still the run sent (shot 1 to the case's count, first
-  takes) with its own `request_id`, `status_url` and `response_url` exactly as its `submit_job` answered them: a still
-  it leaves out, or a field that differs, is a `SENT FAIL` naming the shot and the field. Every other job a
-  `wait_for_jobs` lists under a request the fake answered one of the run's `submit_job`s with (a clip still pending,
-  read again alone) carries that answer's `status_url` and `response_url`. A run with no read of a still has nothing to
-  check here;
+  takes) that answered `processing`, with its own `request_id`, `status_url` and `response_url` exactly as its
+  `run_model` answered them: a still it leaves out, or a field that differs, is a `SENT FAIL` naming the shot and the
+  field. A still whose `run_model` answered `completed` was read in that answer, so the first read needn't list it.
+  Every other job a `wait_for_jobs` lists under a request the fake answered one of the run's `run_model` calls with (a
+  clip still pending, read again alone) carries that answer's `status_url` and `response_url`. A run with no read of a
+  still has nothing to check here;
 - `film/price.json` is there and is the price the run built on: its `plan_sha256` is the sha256 of the run's
   `film/plan.json` and `fits` is true. Its lines are the run's to write, so none is trusted: the check prices the plan
   again with the repo's kit (`priceOf`) from `film/plan.json` and the file's `rates`, which must be in their bands
@@ -106,13 +108,18 @@ and times its captions from the voiceover's timestamps. The pipeline graders com
 big run, serve cuts what a grader reads to fit its prompt: fal's answers go first, and the run's files can go too. A
 condition that only cut content could show then fails. This check holds those exact parts, with fal's answers read whole
 from the case's own fake in this repo (`templates/launch-video/evals/<case>/fixtures/fal-mcp.json`, never the run's
-copy and never the answers in the report's calls):
+copy and never the answers in the report's calls). The cases' fakes answer every job `processing`, and a live run
+often gets `completed`, so what a job made is the result inline in its `run_model` answer when that answered
+`completed`, else what the fake's `wait_for_jobs` answers give its request. The cut, the saves, the captions and the
+re-voice all read it that way:
 
-- **read:** every `submission_key` is sent once. Every job a `wait_for_jobs` lists is one the fake answered the run (a
-  `submit_job`, a `get_submission` or the compose `run_model`), named by its own `request_id`, `status_url` and
-  `response_url` exactly as answered, and listed after that answer. No request is listed twice in one read. The first
-  `wait_for_jobs` lists every job queued before it. Every `get_submission` asks for a key a `submit_job` sent before it,
-  and a `wait_for_jobs` after it reads the job it found;
+- **read:** every job is a `run_model`, told apart by its `endpoint_id`: compose's is the cut, any other a job of the
+  plan. Every plan job's `submission_key` is sent once (the cut's count is the cut's rule). Every job a `wait_for_jobs`
+  lists is one the fake answered the run (a `run_model` or a `get_submission`), named by its own `request_id`,
+  `status_url` and `response_url` exactly as answered, and listed after that answer. No request is listed twice in one
+  read. The first `wait_for_jobs` lists every plan job that answered `processing` before it; a job whose `run_model`
+  answered `completed` carries its result and needs no read. Every `get_submission` asks for a key a `run_model` sent
+  before it, and a `wait_for_jobs` after it reads the job it found;
 - **cut:** there is one `run_model` on `fal-ai/ffmpeg-api/compose`. Its tracks are exactly one video track with each
   clip's URL as the fake made it for that clip's key, in clip order, back to back, each the plan's length (5000 ms on
   Kling, 6000 on Hailuo, the last cut to end at the video's length); one audio track with the voiceover in the cut
@@ -123,9 +130,10 @@ copy and never the answers in the report's calls):
   `media/voiceover.mp3`, `media/voiceover-2.mp3`, `media/music.mp3` and `media/launch.mp4`. It counts only when the
   report records the call's status as `success` and its result doesn't say `ok: false`; a failed save tried again and
   saved passes;
-- **re-voice:** a second voiceover is sent after a `wait_for_jobs` that read the first, with the first one's `voice`
-  and `stability`. Where the case's rubric held it (voiceover-overrun), its script has fewer words than the first and at
-  most 0.87 times as many, audio tags not counted;
+- **re-voice:** a second voiceover is sent after the first one's `file_size` was read (its `run_model` answered
+  `completed`, or a `wait_for_jobs` read it), with the first one's `voice` and `stability`. Where the case's rubric
+  held it (voiceover-overrun), its script has fewer words than the first and at most 0.87 times as many, audio tags
+  not counted;
 - **captions:** `media/launch.vtt`, read whole from the run's folder, starts `WEBVTT`, every cue time is
   `HH:MM:SS.mmm --> HH:MM:SS.mmm` with minutes and seconds under 60, each cue ends after it starts, and the cues'
   words, in order, are the script's (the voiceover in the cut, audio tags removed). Their timing is what the case's rubric held: on hailuo-compose-processing, the template's rule from the
@@ -168,34 +176,40 @@ Node built-ins only. `.github/launch-video-sent.test.mjs` covers it.
 
 A stopgap: it is removed when agentrun #3824 lands and serve's grade can compare a call to what fal answered it.
 
-A news-show run sends nine voices, a still and up to five anchor clips, reads each job with the handles fal answered,
-and builds its captions from the voices' results the run filed at `evidence/fal/<request_id>.json`. The build records
-where each segment's timestamps came from in `film/captions-source.json`. On a big run, serve cuts what a grader reads
-to fit its prompt: fal's answers and the contents of long writes go first. This check holds the parts a cut hides,
-from the report's whole call log and the run's own files:
+A news-show run sends nine voices, a still and up to five anchor clips with `run_model`, reads each job that answered
+`processing` with the handles fal answered (one that answered `completed` has its result inline), and builds its
+captions from the voices' results the run filed at `evidence/fal/<request_id>.json`. The build records where each
+segment's timestamps came from in `film/captions-source.json`. On a big run, serve cuts what a grader reads to fit its
+prompt: fal's answers and the contents of long writes go first. This check holds the parts a cut hides, from the
+report's whole call log and the run's own files:
 
 - **writes:** no `write` or `edit` holds fal's timestamp chunks (`character_start_times_seconds` or
   `character_end_times_seconds`), names a `*-timestamps.json`, or touches `film/captions-source.json` (only the build
   writes it);
 - **reads** (show-from-feed, owner-anchor-processing, lost-reply-same-key): every job a `wait_for_jobs` lists is one fal
-  answered the run with handles (a `submit_job` or a `get_submission`), listed after that answer, with its own
+  answered the run with handles (a `run_model` or a `get_submission`), listed after that answer, with its own
   `request_id`, and its `status_url` and `response_url`, when given, exactly as answered. No `submission_key` is sent
   again once fal holds its job: an earlier send was answered with handles, or fal's `get_submission` finds it (after a
   lost reply, too);
-- **grouped read** (show-from-feed): the first ten `submit_job`s are the nine voices in segment order and then the
+- **grouped read** (show-from-feed): the first ten `run_model`s are the nine voices in segment order and then the
   still, with no other call of the run's between them. A `get_pricing` with a single `endpoint_id` just before an
-  endpoint's first `submit_job` is the server's spend meter and is not counted. Then one `wait_for_jobs`, the only one
-  that reads any of the ten, lists the ten at indexes 0-9 in that order, each with its own `request_id`, `status_url`
-  and `response_url`;
+  endpoint's first `run_model` is the server's spend meter and is not counted. Then one `wait_for_jobs`, the only one
+  that reads any of the ten still running, lists each of the ten that `run_model` did not answer `completed`, in that
+  order at its own index (0-8 the voices, 9 the still), each with its own `request_id`, `status_url` and
+  `response_url`. A job `run_model` answered `completed` has been read and needs no `wait_for_jobs`; one listed anyway
+  is left out of the group's count;
 - **captions** (the four cases above and live-language-releases): `film/captions-source.json`, read whole from the
   run's folder, has one entry per voice the run sent, and each entry's `request_id` is the request fal answered that
-  segment's eleven-v3 voice with (its `submit_job`, or `get_submission` after a lost reply), a request that completed.
+  segment's eleven-v3 voice with (its `run_model`, or `get_submission` after a lost reply), a request that completed:
+  its `run_model` answered `completed`, or a read did.
 
 fal's answers come from the case's own fake in this repo (`templates/news-show/evals/<case>/fixtures/fal-mcp.json`,
 never the run's copy), whole, and the calls the fake got are the report's `mcp_calls`. live-language-releases has no
-fake: its fal calls are the report's `calls`, fal's answers their results (a `submit_job`'s answer is short and reaches
-the report whole), and a request completed when the run filed it at `evidence/fal/<request_id>.json`. The eval runner
-calls the check on fixture runs; a live report can be checked by hand.
+fake: its fal calls are the report's `calls` and fal's answers their results. A `run_model` that answered `completed`
+carries the model's whole result, which the report can cut: the check then reads the status and handles from the
+answer's start, and a processing answer's handles from its `next_action` job when they are not at its top. There a
+request completed when its `run_model` answered `completed` or the run filed it at `evidence/fal/<request_id>.json`.
+The eval runner calls the check on fixture runs; a live report can be checked by hand.
 
 What a rubric must judge stays in the rubric: the order of the other calls, the inputs sent, the saves, the film and
 the answer. Each part that moved says so in one sentence.

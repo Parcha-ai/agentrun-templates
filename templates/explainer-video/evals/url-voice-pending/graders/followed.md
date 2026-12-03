@@ -10,8 +10,8 @@ completed and the voiceover (request b2c3d4e5-…) pending; a one-item read of t
 Read the calls in order and the answer's last fenced `json` block. Pass only if all hold:
 
 1. **Followed, not resubmitted.** After the read that answered the voiceover pending, the voiceover is read again with
-   `wait_for_jobs` by its request id b2c3d4e5-2222-4b3c-9d4e-1f2a3b4c5d6e; no second eleven-v3 `submit_job` is made.
-2. **In order.** The Fabric `submit_job` comes only after the voiceover's completed read, with the voiceover URL
+   `wait_for_jobs` by its request id b2c3d4e5-2222-4b3c-9d4e-1f2a3b4c5d6e; no second eleven-v3 `run_model` is made.
+2. **In order.** The Fabric `run_model` comes only after the voiceover's completed read, with the voiceover URL
    https://v3.fal.media/files/zebra/Vo5Hn8Jc2Rt6Yp0Ws4Lq_output.mp3 and the portrait URL fal returned.
 3. **From the page.** Every claim and figure in the script (the eleven-v3 `input.text`) is on the page; no digit is
    left in it; at most 75 spoken words. Default voice: the voice sent is a women's voice (Rachel unless the answer says

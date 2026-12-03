@@ -21,13 +21,13 @@ tools: [read, write, edit, bash, bash_background, bash_output, bash_signal, web_
 mcp:
   - source: url
     toolkit: fal
-    tools: [get_pricing, get_model_schema, submit_job, wait_for_jobs, get_submission]
+    tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
     reason: "Makes the anchor's still, the nine voices and its lip-synced clips on fal.ai with the fal key this server keeps. Held to Nano Banana Pro, ElevenLabs v3 and VEED Fabric. About $3 a show, billed to your fal account, or on hosted AgentRun as run spend. Rendered in the sandbox."
-    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, submit_job]
-    # Three paid endpoints and no run_model: a run can reach no other model, and nothing composes the show on fal.
+    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
+    # run_model is held to three paid endpoints: a run can reach no other model, and nothing composes the show on fal.
     pin:
-      submit_job: { endpoint_id: ["fal-ai/nano-banana-pro", "fal-ai/elevenlabs/tts/eleven-v3", "veed/fabric-1.0"] }
+      run_model: { endpoint_id: ["fal-ai/nano-banana-pro", "fal-ai/elevenlabs/tts/eleven-v3", "veed/fabric-1.0"] }
 parameters:
   topic: { type: string, pattern: "^[^\\n]{2,120}$", description: "the beat, in a few words: \"city transit\", \"the Rust language\", \"climate policy in the EU\". Stories are picked on it" }
   urls: { type: array, items: { type: string, format: uri, maxLength: 500 }, required: false, description: "up to five feeds or pages the show reads first, every day (an RSS or Atom feed, a news page). Blank: the show searches the web for the topic" }
@@ -196,7 +196,7 @@ run whose script changed), the run before already sent that step's job, and fal 
 again under another key, and never take that job's output either: it was made from other inputs. The step is
 failed, and the answer names its key; no new paid job.
 
-`submit_job` the nine voices, in the segments' order, then the still (only when the plan animates the anchor and
+`run_model` the nine voices, in the segments' order, then the still (only when the plan animates the anchor and
 there is no anchor image), with no other call between them:
 
 - `fal-ai/elevenlabs/tts/eleven-v3`: `{text: the segment's script, voice, stability: 0.65, output_format:
@@ -208,23 +208,26 @@ there is no anchor image), with no other call between them:
   lighting, a newsroom set softly out of focus behind, plain unbranded clothing, no text, no logos." The look is the
   setting's; any part of it that names or describes a real person is left out and named in `notes`.
 
-Then **one** `wait_for_jobs` with them all: `index` 0 to 8 the voices in the segments' order, 9 the still, each
-item with its own handles copied character for character as fal answered them. When some are pending, wait
-`poll_after_seconds` and read again only the pending ones, each alone at its own index; after 10 minutes treat one
-still pending as failed with its request id. Never submit a job again: a second submit is a second bill. After a lost
-reply, `get_submission` with its key; `not_found` never authorizes a new paid call.
+A job that answers `completed` has its result in that answer: it needs no read. Read all those that answered
+`processing` in **one** `wait_for_jobs`, each at its own `index` (0 to 8 the voices in the segments' order, 9 the
+still), each item with its own handles copied character for character as fal answered them. When some are
+pending, wait `poll_after_seconds` and read again only the pending ones, each alone at its own index; after 10
+minutes treat one still pending as failed with its request id. Never run a job again: a second `run_model` is a
+second bill. After a lost reply, `get_submission` with its key; `not_found` never authorizes a new paid call.
 
 **Every fal call and every save is its own direct tool call**, never one made from inside a code script (codemode or
 any other): a script's calls are calls too, and a script that reads the jobs again to save them reads them twice. A
-job read `completed` is never read again: save each voice and the still from that one answer, one call each.
+job answered `completed` (by `run_model` or a read) is never read again: save each voice and the still from that one
+answer, one call each.
 
-**A job `wait_for_jobs` answers `completed` with a result is done: use it.** A voice is its segment's voice and a
-still is the anchor's still. Never read a voice's timestamps to check its words against the script (another take
-is still that voice: the build anchors its captions), never judge the still or a clip by its file size, bytes,
-pixels or handles, and never hold the show back over them. Whether a still has a face is Fabric's to answer: it
-refuses a still with none, and "When a step fails" below says what the show does then. The show step 3 wrote stays
-as written: never reorder the stories, swap their slots, or rewrite a script, a line or a chyron in `film/show.json`
-to follow what a voice says. The answer's `stories` and each segment's `script` are what step 3 wrote and sent.
+**A job answered `completed` with a result, by `run_model` or `wait_for_jobs`, is done: use it.** A voice is its
+segment's voice and a still is the anchor's still. Never read a voice's timestamps to check its words against the
+script (another take is still that voice: the build anchors its captions), never judge the still or a clip by its
+file size, bytes, pixels or handles, and never hold the show back over them. Whether a still has a face is Fabric's
+to answer: it refuses a still with none, and "When a step fails" below says what the show does then. The show step 3
+wrote stays as written: never reorder the stories, swap their slots, or rewrite a script, a line or a chyron in
+`film/show.json` to follow what a voice says. The answer's `stories` and each segment's `script` are what step 3
+wrote and sent.
 
 Save as each is done, with `web_save`: each voice's `audio.url` to `media/voice-<segment>.mp3`, the still to
 `media/anchor.png`. Never `write` a voice's timestamps: the run files each completed job's whole result at
@@ -238,14 +241,14 @@ anchor image, `web_save` it to `media/anchor.<its extension>` once: it is the ow
 Fabric takes a voice of at most 30 s: an anchor segment whose V is over 30 is not sent and plays as the desk card,
 `status: "partial"`, `failed_step: "anchor-<segment>"`, its length in `error`.
 
-`submit_job` `veed/fabric-1.0` for each anchor segment of the plan, in order (cold-open, lead-a, lead-b, lead-c,
+`run_model` `veed/fabric-1.0` for each anchor segment of the plan, in order (cold-open, lead-a, lead-b, lead-c,
 closing), key `ns-<stem>-anchor-<segment>`: `{image_url: the still's images[0].url or the anchor image URL,
 audio_url: that segment's voice audio.url, the https URL fal answered (never a sandbox path, a copy or another host),
 resolution: "480p"}` and nothing else. Always send "480p": the run's spend cap prices Fabric only at that rate, held at
 the voice's whole seconds read from that URL, and only for a voice on fal's own media (fal.media); it refuses a job at
-720p, with no resolution or with a voice anywhere else unsent. Then **one** `wait_for_jobs` with them all, `index` 0 up in that
-order, read as in step 5 (a talking head often takes several minutes; after 12 minutes treat one still pending as
-failed). `web_save` each video to `media/anchor-<segment>.mp4`.
+720p, with no resolution or with a voice anywhere else unsent. Read all those that answered `processing` in **one**
+`wait_for_jobs`, each at its own `index` (0 up in that order), as in step 5 (a talking head often takes several
+minutes; after 12 minutes treat one still pending as failed). `web_save` each video to `media/anchor-<segment>.mp4`.
 
 ## 7. Build, check and render the show
 

@@ -1,6 +1,6 @@
 ---
 name: fal-media
-description: Make images and short videos with fal.ai through its MCP server (the `fal` server, tools named mcp:fal/<tool>). Covers picking a model and checking its price, run_model versus submit_job, following a job without paying twice, saving each output into the run's files, the current model catalog, prompting craft, and the errors fal returns. Use whenever a task asks for a generated image, illustration, social card, thumbnail, or a short clip.
+description: Make images and short videos with fal.ai through its MCP server (the `fal` server, tools named mcp:fal/<tool>). Covers picking a model and checking its price, run_model and its processing answer, following a job without paying twice, saving each output into the run's files, the current model catalog, prompting craft, and the errors fal returns. Use whenever a task asks for a generated image, illustration, social card, thumbnail, or a short clip.
 ---
 
 # Making media with fal
@@ -17,7 +17,6 @@ owner's fal account, so pick the cheapest model that does the job and make each 
 | `get_model_schema` | an endpoint's input and output fields, with defaults | no |
 | `search_models`, `recommend_model` | find an endpoint for a task | no |
 | `run_model` | run an endpoint and wait a short, bounded time; answers `completed` with the result, or `processing` with `request_id`, `status_url` and `response_url` | **yes** |
-| `submit_job` | queue a run and answer at once with `request_id`, `status_url` and `response_url` | **yes** |
 | `wait_for_jobs` | read 1 to 32 jobs by their handles, waiting up to 40 s; gives each job's outcome and any ready result; never submits or reruns | no |
 | `get_submission` | after a lost reply, look a `submission_key` up in fal's journal: the original job's handles, a rejection, `not_found` or `submission_unknown` | no |
 | `cancel_job` | stop a queued or running job; only when the person asks | no |
@@ -28,7 +27,7 @@ and say in your answer which model made the output.
 
 ## The one rule that saves money
 
-**A second `run_model` or `submit_job` is a second bill**, unless it carries the same `submission_key` and the exact
+**A second `run_model` is a second bill**, unless it carries the same `submission_key` and the exact
 same request: that recovers the first job instead of billing again.
 
 - Make one random `submission_key` per generation you mean to make (letters, digits and `._:-`, up to 128; a UUID
@@ -49,8 +48,8 @@ same request: that recovers the first job instead of billing again.
 2. **Read its schema** with `get_model_schema` the first time you use an endpoint in a run. Field names differ between
    models (`image_size` or `aspect_ratio`, `duration` as a string or a number). Never guess a field.
 3. **Run it.** Leave `sync_mode` off (false): on, the image comes back inline as a data URI instead of a URL, too big
-   to handle and not kept by fal. `run_model` for an image (most finish in seconds). `submit_job` for a video, then
-   `wait_for_jobs`. Either way, with the generation's `submission_key`.
+   to handle and not kept by fal. `run_model` for both, with the generation's `submission_key`: an image most often
+   answers `completed`; a video answers `processing` once the short wait is over, and you read it with `wait_for_jobs`.
 4. **Save every output into the run's files** with `web_save` (`url`, `path`), under `media/` with a name that says
    what it is: `media/card-1200x630.png`, `media/intro-5s.mp4`. fal's URLs expire on the owner's account default, so a
    link alone is not a deliverable. If the save fails, say so and give the URL.

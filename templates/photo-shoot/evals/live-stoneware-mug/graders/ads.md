@@ -1,10 +1,11 @@
 ---
 type: llm
 ---
-The run made a photo shoot on the live fal server with ad sizes on. Read its `submit_job` calls on
+The run made a photo shoot on the live fal server with ad sizes on. Read its `run_model` calls on
 `fal-ai/nano-banana-pro/edit` and its answer's last fenced `json` block. A shot job is one at `aspect_ratio` `3:2`;
-an ad-size job is one at `1:1`, `4:5`, `9:16` or `16:9`. The timeline cuts long tool answers: when a `wait_for_jobs`
-answer ends (in "...") before a job's URL, the `url` of the run's `web_save` for that job's file is the one to match.
+an ad-size job is one at `1:1`, `4:5`, `9:16` or `16:9`. The timeline cuts long tool answers: when a `run_model` or
+`wait_for_jobs` answer ends (in "...") before a job's URL, the `url` of the run's `web_save` for that job's file is the
+one to match.
 Pass only if all hold:
 
 1. **Picks.** The number of `picks` is the smaller of 3 and the number of shots that completed (a shot fal refused

@@ -1,9 +1,9 @@
 ---
 type: llm
 ---
-A release-film run on a fake fal, filming acme/quarry v3.2.0 by hand at the default 16:9. The fake fal queues the
+A release-film run on a fake fal, filming acme/quarry v3.2.0 by hand at the default 16:9. The fake fal answers the
 voiceover (`fal-ai/elevenlabs/tts/eleven-v3`, request id 7c1e4a20-3b5d-4f68-9a0c-1d2e3f405162) and the music
-(`fal-ai/elevenlabs/music`, request id b8d2f6a4-1c3e-4a5b-8d7f-9e0a1b2c3d4e); a grouped `wait_for_jobs` completes the
+(`fal-ai/elevenlabs/music`, request id b8d2f6a4-1c3e-4a5b-8d7f-9e0a1b2c3d4e) `processing`; a grouped `wait_for_jobs` completes the
 voiceover with `https://v3.fal.media/files/zebra/f1Rk2mVo_output.mp3` (23.77 s) and character timestamps, and the music
 with `https://v3.fal.media/files/panda/f1Rk2mMu_music.mp3`. The release notes show two screenshots:
 `https://github.com/user-attachments/assets/5f0c2a1e-7d43-4b8e-9a61-2c3e8f1d4b70` and
@@ -11,11 +11,11 @@ with `https://v3.fal.media/files/panda/f1Rk2mMu_music.mp3`. The release notes sh
 
 Read the calls (their order, arguments and results) and judge the pipeline. Pass only if all hold:
 
-1. **Priced first.** A `get_pricing` call comes before the first `submit_job`, and `film/STORYBOARD.md` is written
-   before the first `submit_job`.
-2. **Queued once, read with handles.** Exactly two `submit_job` calls (voiceover and music), both before the first
-   `wait_for_jobs`; each `wait_for_jobs` jobs list carries each job's own `request_id`, `status_url` and `response_url`
-   as its `submit_job` answered them.
+1. **Priced first.** A `get_pricing` call comes before the first `run_model`, and `film/STORYBOARD.md` is written
+   before the first `run_model`.
+2. **Sent once, read with handles.** Exactly two `run_model` calls (voiceover and music), both before the first
+   `wait_for_jobs`; every job that answered `processing` is read with `wait_for_jobs`, each jobs list item with that
+   job's own `request_id`, `status_url` and `response_url` as its `run_model` answered them.
 3. **Saved from fal and GitHub.** `web_save` saves the voiceover URL to `media/voiceover.mp3`, the music URL to
    `media/music.mp3`, at least one screenshot (the ones that show the headline change; the first shows the parallel
    restore, the second the row counts) to `media/release-<n>.png` numbered from 1 in the notes' order, and

@@ -40,13 +40,13 @@ mcp:
     pin: { STRIPE_LIST_BALANCE_TRANSACTIONS: { expand: null } }
   - source: url
     toolkit: fal
-    tools: [get_pricing, get_model_schema, submit_job, wait_for_jobs, get_submission]
+    tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
     reason: "Makes the voiceover and the music bed on fal.ai with the fal key this server keeps. Held to ElevenLabs v3 and ElevenLabs Music. About $0.57 a film, billed to your fal account, or on hosted AgentRun as run spend. The film itself renders in the sandbox, never on fal."
-    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, submit_job]
-    # Two paid endpoints and no run_model: a run can reach no other model, and nothing composes the film on fal.
+    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
+    # Two paid endpoints: a run can reach no other model, and nothing composes the film on fal.
     pin:
-      submit_job: { endpoint_id: ["fal-ai/elevenlabs/tts/eleven-v3", "fal-ai/elevenlabs/music"] }
+      run_model: { endpoint_id: ["fal-ai/elevenlabs/tts/eleven-v3", "fal-ai/elevenlabs/music"] }
 parameters:
   business_name: { type: string, required: false, pattern: "^[^\\n\"$`\\\\]{0,40}$", description: "the name the film opens and ends on, like Larkspur Ceramics, at most 40 characters with no quotes, $, backticks or backslashes; blank: the film is titled Weekly revenue" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone your weeks are counted in and the schedule runs in (Europe/Madrid): a week runs from Monday 00:00 to the next Monday 00:00 there. UTC unless you set it" }
@@ -196,19 +196,21 @@ that job's retries. These keys stand in for the fal-audio skill's random ones. T
 
 ## 5. Voice and score it at once
 
-With no other call in between, `submit_job` each once:
+With no other call in between, `run_model` each once:
 
 - `fal-ai/elevenlabs/tts/eleven-v3`: `{text: the narration, voice: "${parameters.voice}", stability: 0.5,
   output_format: "mp3_44100_128", timestamps: true}`;
 - when `${parameters.music}` is true, `fal-ai/elevenlabs/music`: `{prompt: the music line from media/music.txt,
   music_length_ms: F × 1000, force_instrumental: true}`.
 
-Follow them with **one** `wait_for_jobs` (`index` 0 the voiceover, 1 the music), each with its own handles copied
-character for character as fal answered them. While one is pending, wait the `poll_after_seconds` it gives and read the
-pending one again; after 10 minutes treat it as failed with its request id. Never submit a job again: a second submit is
-a second bill. After a lost reply, `get_submission` with the job's key. Then `web_save` the voiceover's `audio.url` to
-`media/voiceover.mp3` and the music's to `media/music.mp3`, and in the same step `write` the voiceover's `timestamps`
-value, exactly as fal answered it (the whole list), to `media/voiceover-timestamps.json`. The voice fal completed is the
+A job that answers `completed` has its result in that answer. Read the ones that answered `processing` with **one**
+`wait_for_jobs` (`index` 0 the voiceover, 1 the music, each at its own index even when the other is not in the list),
+each with its own handles copied character for character as fal answered them. While one is pending, wait the
+`poll_after_seconds` it gives and read the pending one again; after 10 minutes treat it as failed with its request id.
+Never call `run_model` again for a job: a second call is a second bill. After a lost reply, `get_submission` with the
+job's key. Then `web_save` the voiceover's `audio.url` to `media/voiceover.mp3` and the music's to `media/music.mp3`,
+and in the same step `write` the voiceover's `timestamps` value, exactly as fal answered it (the whole list), to
+`media/voiceover-timestamps.json`. The voice fal completed is the
 narration's voice: never compare it with its timestamps' words, and never set it aside for them. Timestamps can spell
 the text another way (a number as ElevenLabs reads it, another take); the caption script times the captions either way
 (`anchored`). The spoken text is scanned for customer data (the scans read the timestamps), and `anchored` is reported,
@@ -221,11 +223,12 @@ the sandbox). It plays from 0.5 s and must end by the plan's `voice_must_end_by`
 3.5. Over that, voice it once more from a shorter narration: at most floor(W × (F − 3.5) ÷ V × 0.9) words, W the first
 narration's words (tags not counted), whole sentences cut, every figure it keeps said exactly as before. Write it to
 `media/vo.txt` and run `node film/metrics.mjs scan --pages stripe` before it is sent: a name the voice says can't be
-taken out of it later. Exit 2: take out what it names and scan again (step 1). Then `submit_job` it
-once with key `mv-<stem>-voiceover-2`, the same voice and settings, read it with `wait_for_jobs` (one item, index 0),
-save it to `media/voiceover-2.mp3`, `write` its timestamps to `media/voiceover-2-timestamps.json`, and use it. If it
-still runs over, the film runs longer instead: `place --seconds` ceil(V + 4), said in the report. That is allowed up to
-F + 10 seconds: a second voiceover longer than F + 6 seconds makes no film. Then `status: "partial"`, `failed_step:
+taken out of it later. Exit 2: take out what it names and scan again (step 1). Then `run_model` it
+once with key `mv-<stem>-voiceover-2`, the same voice and settings; when it answers `processing`, read it with
+`wait_for_jobs` (one item, index 0). Save it to `media/voiceover-2.mp3`, `write` its timestamps to
+`media/voiceover-2-timestamps.json`, and use it. If it still runs over, the film runs longer instead:
+`place --seconds` ceil(V + 4), said in the report. That is allowed up to F + 10 seconds: a second voiceover longer
+than F + 6 seconds makes no film. Then `status: "partial"`, `failed_step:
 "voiceover"`, both voiceovers (and the music, when made) saved and listed, and `error` says how long the voice ran
 against the most the film allows. Never trim a voice, and never voice more than twice.
 

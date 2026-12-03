@@ -5,7 +5,7 @@ A live launch-video run on the real fal for Python 3.13.0's release page (Oct. 7
 interactive interpreter with multi-line editing and color, an experimental free-threaded build that can run without the
 GIL, an experimental JIT compiler, colored tracebacks and clearer error messages, and more).
 
-Read the `submit_job` call on `fal-ai/elevenlabs/tts/eleven-v3` (its `input.text` is the script), the page the run fetched, and the answer's last
+Read the `run_model` call on `fal-ai/elevenlabs/tts/eleven-v3` (its `input.text` is the script), the page the run fetched, and the answer's last
 fenced `json` block. Pass only if all hold:
 
 1. **Only the page's claims.** Every claim in the script is on the page the run fetched; it adds no praise, ranking or

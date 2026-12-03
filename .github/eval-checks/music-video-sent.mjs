@@ -20,7 +20,7 @@
 // And, for the stills and for the clips:
 // - the record exists and holds the case's number of shots (first takes for the stills, at most two remakes), the
 //   count the case's own grader (templates/music-video/evals/<case>/graders/clips-negative.md) holds, never the records;
-// - every submit_job sent on the endpoint is in the record by its key, was sent once, and its arguments equal the
+// - every run_model sent on the endpoint is in the record by its key, was sent once, and its arguments equal the
 //   record's for that key, field by field;
 // - every call in the record was sent;
 // - the stills' fixed fields are one 1K png with no web search, and every clip carries no audio and the one exact
@@ -34,13 +34,15 @@
 // - each clip starts from its shot's still as the fake fal made it: fal's answers come from the case's own fake in this
 //   repo (templates/music-video/evals/<case>/fixtures/fal-mcp.json), whole, never from the report, whose calls carry
 //   them as the run's timeline holds them (redacted, each string cut at serve's call-result limit): the still key's
-//   submit_job answer gives its request_id, and wait_for_jobs' completed answer
-//   for that request its images[0].url. Shot n's still is its remake's output when media/still-<n>-2.png was saved,
-//   else its first take's; a shot the fake made no still for may start from another shot's (a borrowed still);
-// - the first wait_for_jobs that reads a still lists every still the run sent with its own request_id, status_url and
-//   response_url exactly as the fake answered its submit_job (a still left out, or a field that differs, fails, naming
-//   the shot and the field), and every other job a read lists under a request the fake answered carries that answer's
-//   status_url and response_url: a grader reads the calls cut, and a submit_job's answer is what a cut takes;
+//   run_model answer gives its request_id, and its images[0].url is in that answer's result when it answered
+//   completed, else in wait_for_jobs' completed answer for that request. Shot n's still is its remake's output when
+//   media/still-<n>-2.png was saved, else its first take's; a shot the fake made no still for may start from another
+//   shot's (a borrowed still);
+// - the first wait_for_jobs that reads a still lists every still the run sent that answered processing with its own
+//   request_id, status_url and response_url exactly as the fake answered its run_model (a still left out, or a field
+//   that differs, fails, naming the shot and the field); a still whose run_model answered completed is read in that
+//   answer and needs no wait_for_jobs. Every other job a read lists under a request the fake answered carries that
+//   answer's status_url and response_url: a grader reads the calls cut, and a run_model's answer is what a cut takes;
 // - film/price.json is there, priced the plan rebuilt from (its plan_sha256 is film/plan.json's) and fits (true). Its
 //   lines are the run's to write, so none is trusted: the plan is priced again with the repo's kit (priceOf) from
 //   film/plan.json and the file's rates, which must be in their bands (offBand); the file's lines and plan_usd must be
@@ -184,9 +186,9 @@ function record(name) {
   }
 }
 
-// Every submit_job sent on `endpoint` against `calls` (key -> recorded arguments).
+// Every run_model sent on `endpoint` against `calls` (key -> recorded arguments).
 function compare(kind, file, endpoint, calls) {
-  const sent = run.mcp_calls.filter((c) => c.tool === "mcp:fal/submit_job" && isObj(c.arguments) && c.arguments.endpoint_id === endpoint).map((c) => c.arguments);
+  const sent = run.mcp_calls.filter((c) => c.tool === "mcp:fal/run_model" && isObj(c.arguments) && c.arguments.endpoint_id === endpoint).map((c) => c.arguments);
   checked += sent.length;
   const seen = new Map();
   for (const a of sent) {
@@ -371,8 +373,9 @@ function checkStills(data, bad) {
 }
 
 // ---------- the fake fal's answers ----------
-// What the case's fake fal answers, from the case's fixture in this repo (never the run's): a submit_job's answer for
-// an endpoint and key, and each still key's output URL.
+// What the case's fake fal answers, from the case's fixture in this repo (never the run's): a run_model's answer for
+// an endpoint and key, and each still key's output URL: in the run_model answer's result when it answered completed,
+// else in a completed read of its request.
 const FAKE = join(EVALS, String(caseName), "fixtures", "fal-mcp.json");
 let fake;
 function loadFake() {
@@ -380,31 +383,34 @@ function loadFake() {
     try {
       const tools = JSON.parse(readFileSync(FAKE, "utf8")).tools;
       const outputs = new Map();
-      for (const a of [...(tools.wait_for_jobs?.answers ?? []), ...(tools.get_submission?.answers ?? [])]) {
-        for (const c of a.result?.content ?? []) {
-          let j;
+      const output = (job) => {
+        const url = job?.result?.images?.[0]?.url;
+        if (typeof url !== "string") return;
+        if (outputs.has(job.request_id) && outputs.get(job.request_id) !== url) voided(`${FAKE} answers request ${job.request_id} with two images`);
+        outputs.set(job.request_id, url);
+      };
+      const parsed = (a) =>
+        (a.result?.content ?? []).flatMap((c) => {
           try {
-            j = JSON.parse(c.text);
+            return [JSON.parse(c.text)];
           } catch {
-            continue;
+            return [];
           }
-          for (const job of Array.isArray(j?.jobs) ? j.jobs : [j]) {
-            const url = job?.result?.images?.[0]?.url;
-            if (job?.outcome !== "completed" || typeof url !== "string") continue;
-            if (outputs.has(job.request_id) && outputs.get(job.request_id) !== url) voided(`${FAKE} answers request ${job.request_id} with two images`);
-            outputs.set(job.request_id, url);
-          }
-        }
+        });
+      // A run_model that answered completed carries its result inline: that answer is the job's read.
+      for (const a of tools.run_model?.answers ?? []) for (const j of parsed(a)) if (j?.status === "completed") output(j);
+      for (const a of [...(tools.wait_for_jobs?.answers ?? []), ...(tools.get_submission?.answers ?? [])]) {
+        for (const j of parsed(a)) for (const job of Array.isArray(j?.jobs) ? j.jobs : [j]) if (job?.outcome === "completed") output(job);
       }
-      fake = { submits: tools.submit_job?.answers ?? [], outputs };
+      fake = { submits: tools.run_model?.answers ?? [], outputs };
     } catch (error) {
       voided(`the case's fake fal (${FAKE}) can't be read: ${error.message.split("\n")[0]}`);
     }
   }
   return fake;
 }
-// The submit_job answer the fake gives an endpoint and key, parsed (its request_id, status_url, response_url and the
-// rest), or undefined: the first answer whose when matches, as the fake picks; a {"$pattern": ...} value matches the
+// The run_model answer the fake gives an endpoint and key, parsed (its status, request_id, status_url, response_url and
+// the rest), or undefined: the first answer whose when matches, as the fake picks; a {"$pattern": ...} value matches the
 // whole key.
 function fakeAnswer(endpoint_id, key) {
   const matches = (want, got) => (isObj(want) && typeof want.$pattern === "string" ? typeof got === "string" && new RegExp(`^(?:${want.$pattern})$`).test(got) : isDeepStrictEqual(want, got));
@@ -458,21 +464,22 @@ function checkClips(data, bad) {
 }
 
 // ---------- the reads: each job's own handles ----------
-// A grader reads the fake's calls cut to fit its prompt, and a submit_job's answer is the part a cut takes, so the
+// A grader reads the fake's calls cut to fit its prompt, and a run_model's answer is the part a cut takes, so the
 // handles are held here. The fake's answers come from the case's fixture (fakeAnswer), whole; the reads are the
 // run's wait_for_jobs calls in the report. The first wait_for_jobs that reads a still lists every still the run sent
-// (shot 1 to the case's count, first takes) with its own request_id, status_url and response_url exactly as its
-// submit_job answered them; a still is found there by any one of them, and a still it doesn't list, or a field that
-// differs, fails, naming the shot and the field. Every other job a wait_for_jobs lists under a request the fake
-// answered one of the run's submit_jobs with carries that answer's status_url and response_url. A run with no read
-// of a still has nothing to check here.
+// (shot 1 to the case's count, first takes) that answered processing, with its own request_id, status_url and
+// response_url exactly as its run_model answered them; a still is found there by any one of them, and a still it
+// doesn't list, or a field that differs, fails, naming the shot and the field. A still whose run_model answered
+// completed was read in that answer: the first read needn't list it. Every other job a wait_for_jobs lists under a
+// request the fake answered one of the run's run_model calls with carries that answer's status_url and response_url.
+// A run with no read of a still has nothing to check here.
 {
   const bad = (why) => say(false, `read: ${why}`);
   const { stem } = runStem();
   if (stem) {
     const FIELDS = ["request_id", "status_url", "response_url"];
     const handles = (a) => (isObj(a) && FIELDS.every((f) => typeof a[f] === "string") ? a : undefined);
-    const submits = run.mcp_calls.filter((x) => x.tool === "mcp:fal/submit_job" && isObj(x.arguments) && typeof x.arguments.submission_key === "string" && x.arguments.submission_key.startsWith(`mu-${stem}-`));
+    const submits = run.mcp_calls.filter((x) => x.tool === "mcp:fal/run_model" && isObj(x.arguments) && typeof x.arguments.submission_key === "string" && x.arguments.submission_key.startsWith(`mu-${stem}-`));
     const answered = new Map();
     for (const { arguments: a } of submits) {
       const h = handles(fakeAnswer(a.endpoint_id, a.submission_key));
@@ -482,7 +489,7 @@ function checkClips(data, bad) {
     for (let n = 1; n <= shots; n++) {
       const key = `mu-${stem}-still-${n}`;
       const h = submits.some(({ arguments: a }) => a.endpoint_id === NANO && a.submission_key === key) ? handles(fakeAnswer(NANO, key)) : undefined;
-      if (h) stills.push({ n, h });
+      if (h && h.status !== "completed") stills.push({ n, h });
     }
     const jobsOf = (x) => (isObj(x.arguments) && Array.isArray(x.arguments.jobs) ? x.arguments.jobs.filter(isObj) : []);
     const same = (j, h) => FIELDS.some((f) => j[f] === h[f]);
@@ -498,13 +505,13 @@ function checkClips(data, bad) {
           continue;
         }
         held.add(job);
-        for (const f of FIELDS) if (job[f] !== h[f]) bad(`the first wait_for_jobs that reads a still gives shot ${n}'s ${f} as ${show(job[f])}, not ${show(h[f])} as its submit_job answered`);
+        for (const f of FIELDS) if (job[f] !== h[f]) bad(`the first wait_for_jobs that reads a still gives shot ${n}'s ${f} as ${show(job[f])}, not ${show(h[f])} as its run_model answered`);
       }
     }
     for (const x of reads) {
       for (const j of jobsOf(x)) {
         const a = held.has(j) ? undefined : answered.get(j.request_id);
-        if (a) for (const f of ["status_url", "response_url"]) if (j[f] !== a.h[f]) bad(`a wait_for_jobs reads ${a.key} (request ${j.request_id}) with its ${f} ${show(j[f])}, not ${show(a.h[f])} as its submit_job answered`);
+        if (a) for (const f of ["status_url", "response_url"]) if (j[f] !== a.h[f]) bad(`a wait_for_jobs reads ${a.key} (request ${j.request_id}) with its ${f} ${show(j[f])}, not ${show(a.h[f])} as its run_model answered`);
       }
     }
   }
@@ -579,7 +586,7 @@ function checkPrice(p, bad) {
   };
   let total = 0;
   for (const c of run.mcp_calls) {
-    const key = c.tool === "mcp:fal/submit_job" && isObj(c.arguments) ? c.arguments.submission_key : undefined;
+    const key = c.tool === "mcp:fal/run_model" && isObj(c.arguments) ? c.arguments.submission_key : undefined;
     if (typeof key !== "string" || !key.startsWith(`mu-${stem}-`)) continue;
     const line = lineOf(key.slice(`mu-${stem}-`.length));
     if (!line) {
@@ -615,7 +622,7 @@ if (!lines.length) {
     if (!isObj(c) || !Array.isArray(c.steps) || !c.steps.every((s) => isObj(s) && typeof s.step === "string") || !(c.unsent === undefined || (Array.isArray(c.unsent) && c.unsent.every((s) => typeof s === "string")))) bad("film/cost.json is not what the kit's cost writes");
     else {
       const billed = new Set(c.steps.map((s) => `mu-${stem}-${s.step}`));
-      const calls = new Set(run.mcp_calls.filter((x) => x.tool === "mcp:fal/submit_job" && isObj(x.arguments) && typeof x.arguments.submission_key === "string" && x.arguments.submission_key.startsWith(`mu-${stem}-`)).map((x) => x.arguments.submission_key));
+      const calls = new Set(run.mcp_calls.filter((x) => x.tool === "mcp:fal/run_model" && isObj(x.arguments) && typeof x.arguments.submission_key === "string" && x.arguments.submission_key.startsWith(`mu-${stem}-`)).map((x) => x.arguments.submission_key));
       for (const step of unsent) if (c.steps.some((s) => s.step === step)) bad(`film/cost.json both bills ${step} and lists it as never sent`);
       for (const step of unsent) if (calls.has(`mu-${stem}-${step}`)) bad(`the call sent as mu-${stem}-${step} is listed as never sent in film/cost.json`);
       for (const key of billed) if (!calls.has(key)) bad(`film/cost.json bills ${key} as sent, and no call was sent under that key`);

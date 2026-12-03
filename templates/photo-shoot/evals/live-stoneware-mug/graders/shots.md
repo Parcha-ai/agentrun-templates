@@ -1,6 +1,6 @@
 ---
 type: tool_used
-tool: mcp:fal/submit_job
+tool: mcp:fal/run_model
 at_least: 10
 args: {"endpoint_id": "fal-ai/nano-banana-pro/edit", "input": {"num_images": 1, "aspect_ratio": "3:2", "resolution": "1K"}}
 ---

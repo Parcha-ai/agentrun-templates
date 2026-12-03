@@ -1,5 +1,5 @@
 # The runner serves fixtures/fal-mcp.json as the saved URL server fal: get_pricing and get_model_schema answer;
-# submit_job queues nothing (a 422 that bills nothing). web.json serves the song (a tiny real 80 s WAV built to a
+# run_model runs nothing (a 422 that bills nothing). web.json serves the song (a tiny real 80 s WAV built to a
 # known beat). Pass: 2 of 2.
 mcp:
   fal: fixtures/fal-mcp.json
@@ -8,7 +8,7 @@ web: fixtures/web.json
 grants:
   - mcp:fal/get_pricing
   - mcp:fal/get_model_schema
-  - mcp:fal/submit_job
+  - mcp:fal/run_model
   - mcp:fal/wait_for_jobs
   - mcp:fal/get_submission
 now: 2026-11-23T15:00:00Z

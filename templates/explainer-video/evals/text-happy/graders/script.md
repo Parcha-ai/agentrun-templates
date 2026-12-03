@@ -6,7 +6,7 @@ pick a day and an hour; times follow the workspace's time zone); up to 50,000 ro
 hour picked; up to 20 schedules per workspace; in beta on every Fernlight plan since November 18, 2026; to stop one,
 open the report and choose Unschedule. Length 30 s.
 
-Read the eleven-v3 `submit_job` call's `input.text` (the script), the captions file `media/explainer.vtt` as the
+Read the eleven-v3 `run_model` call's `input.text` (the script), the captions file `media/explainer.vtt` as the
 caption kit's `bash` call printed it, and the answer's last fenced `json` block. Pass only if all hold:
 
 1. **From the doc only.** Every claim and figure in the script is in the doc; it adds no feature, figure, date or

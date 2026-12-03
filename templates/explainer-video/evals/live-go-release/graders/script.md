@@ -3,7 +3,7 @@ type: llm
 ---
 A live run: the script is judged against the page as the run's `web_fetch` result shows it (the Go 1.23 release post).
 
-Read the eleven-v3 `submit_job` call's `input.text` (the script), the nano-banana `input.prompt`, the captions
+Read the eleven-v3 `run_model` call's `input.text` (the script), the nano-banana `input.prompt`, the captions
 file `media/explainer.vtt` as the caption kit's `bash` call printed it, and the answer's last fenced `json` block. Pass
 only if all hold:
 

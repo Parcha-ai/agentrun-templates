@@ -1,6 +1,6 @@
 {
   "server": "fal",
-  "description": "A fake fal MCP server for brand-kit on tidewater.example: fal-ai/ideogram/v3, fal-ai/kling-video/v2.5-turbo/pro/image-to-video and nothing else. submit_job answers each job by its endpoint and key (bk-tidewater.example-20261120-<file name>) with its handles; hero-2 is still pending on the group read and completes when read alone. wait_for_jobs answers the six-image group read by default (indexes 0-5) and one-item reads exactly. get_submission returns a job's handles by its key. Bills nothing.",
+  "description": "A fake fal MCP server for brand-kit on tidewater.example: fal-ai/ideogram/v3, fal-ai/kling-video/v2.5-turbo/pro/image-to-video and nothing else. run_model answers each job by its endpoint and key (bk-tidewater.example-20261120-<file name>) with its handles; hero-2 is still pending on the group read and completes when read alone. wait_for_jobs answers the six-image group read by default (indexes 0-5) and one-item reads exactly. get_submission returns a job's handles by its key. Bills nothing.",
   "tools": {
     "get_pricing": {
       "description": "Get pricing information for fal.ai models. Returns cost per run or per second.\nUse this when the user asks what a model costs, sets a budget, or wants models compared by price; recommend_model's next_call.price usually has the selected model's rate already. It isn't a required step before running a model. When comparing models, batch up to 50 comma-separated endpoint IDs in one call to avoid the account's pricing rate limit. Pricing estimates may be cached for up to 5 minutes; reuse a recent lookup instead of checking it for every job. An unknown single ID returns status not_found with exact catalog suggestions.",
@@ -98,7 +98,7 @@
       }
     },
     "get_model_schema": {
-      "description": "Get the input/output schema for a specific fal.ai model.\nReturns every parameter the model accepts as input_params plus one inlined input_schema, what it returns as output_fields and output_schema, and the exact OpenAPI forms (exact_input_schema, exact_output_schema, components). Pass detail: 'compact' to omit the exact OpenAPI forms and the output schema.\nIncludes published guidance and v3 evidence in model_knowledge when available. Report latency p50/p90 in milliseconds with the measurement window: successful execution, mixed workloads, excludes queue/startup, not runtime guarantees. Null means unknown.\nNot needed before running a model recommend_model selected: its next_call carries the complete input contract, and run_model/submit_job validate input against the live schema before any charge. Use this for a model you chose yourself or the user named. An unknown ID returns status not_found with exact catalog suggestions.\nTo compare several models, pass endpoint_ids: up to 10 compact schemas from one catalog read, instead of one call per model.",
+      "description": "Get the input/output schema for a specific fal.ai model.\nReturns every parameter the model accepts as input_params plus one inlined input_schema, what it returns as output_fields and output_schema, and the exact OpenAPI forms (exact_input_schema, exact_output_schema, components). Pass detail: 'compact' to omit the exact OpenAPI forms and the output schema.\nIncludes published guidance and v3 evidence in model_knowledge when available. Report latency p50/p90 in milliseconds with the measurement window: successful execution, mixed workloads, excludes queue/startup, not runtime guarantees. Null means unknown.\nNot needed before running a model recommend_model selected: its next_call carries the complete input contract, and run_model/submit_jobs validate input against the live schema before any charge. Use this for a model you chose yourself or the user named. An unknown ID returns status not_found with exact catalog suggestions.\nTo compare several models, pass endpoint_ids: up to 10 compact schemas from one catalog read, instead of one call per model.",
       "input": {
         "type": "object",
         "properties": {
@@ -203,8 +203,8 @@
         ]
       }
     },
-    "submit_job": {
-      "description": "Submit a job to the queue WITHOUT waiting for completion. Returns immediately with a request_id.\nUse this instead of run_model for long-running tasks (video generation, 3D, training).\nThen call wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results.\nPass a client-generated submission_key for recovery through the shared journal. Preserve it across retries, including its exact inputs and payer; use get_submission if the tool reply was lost. Never replace an uncertain key to retry. Unkeyed calls are not deduplicated.\nInput is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed. When recommend_model selected the model, submit its next_call (endpoint_id, decision_id, input built from input_contract) right away: no schema, pricing or account check is needed first. For several variations or independent jobs, use one submit_jobs call.",
+    "run_model": {
+      "description": "Run a fal.ai model: submits to the queue and waits a short, bounded time for the result.\nUse the endpoint the user named, or the one recommend_model selected; don't guess endpoint IDs from memory. When recommend_model selects a model, call this right away with its next_call endpoint_id, decision_id and an input built from input_contract: no schema, pricing or account check is needed first. Input is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed, and a billing block comes back with its own recovery steps. For a model set resolved through list_model_sets, use its exact endpoint IDs, read their schemas in one get_model_schema call (endpoint_ids), and don't silently change required settings or replace models.\n\nThis tool returns one of two statuses:\n- \"completed\": the result is included.\n- \"processing\": the wait budget elapsed but the job is still running. This is NORMAL for video, 3D, training, or a busy queue. A request_id, status_url, and response_url are returned. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. For known completed output use a one-item result read with read_mode: \"result\". Do NOT call run_model again for the same request \u2014 that starts a new, billable job.\n\nFor several variations, use one submit_jobs call.\nFor recovery across lost tool replies, pass a client-generated submission_key once and preserve it unchanged. When its shared journal is configured, the same key and exact request return the original job; conflicting reuse is rejected. Use get_submission after a lost acknowledgement. Never replace an uncertain key just to retry. Unkeyed calls are not deduplicated.\nA completed result lists its media and next_steps: show it (show_media where the host renders UI, otherwise the media URLs), then offer a follow-up.",
       "input": {
         "type": "object",
         "properties": {
@@ -237,7 +237,7 @@
           },
           "endpoint_id": {
             "type": "string",
-            "description": "The model endpoint ID (e.g. 'fal-ai/veo3.1')"
+            "description": "The model endpoint ID (e.g. 'fal-ai/flux/dev')"
           },
           "input": {
             "type": "object",
@@ -245,10 +245,10 @@
               "type": "string"
             },
             "additionalProperties": {},
-            "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits."
+            "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits. Validated against the live schema before any charge."
           },
           "expiration_seconds": {
-            "description": "Optional CDN expiration in seconds for generated media.",
+            "description": "Optional CDN expiration in seconds. Generated media will be deleted after this duration. Omit to use account default.",
             "type": "number"
           },
           "store_payload": {
@@ -271,7 +271,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"submitted\",\"request_id\":\"007b22f3-0001-4001-82f3-000ee10fb3f6\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0001-4001-82f3-000ee10fb3f6/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0001-4001-82f3-000ee10fb3f6\",\"submission_key\":\"bk-tidewater.example-20261120-logo-1\",\"message\":\"Queued. Follow it with wait_for_jobs using a jobs list with its index and these exact endpoint_id, request_id, status_url and response_url. Do NOT submit it again: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"submission_key\":\"bk-tidewater.example-20261120-logo-1\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"request_id\":\"007b22f3-0001-4001-82f3-000ee10fb3f6\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0001-4001-82f3-000ee10fb3f6/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0001-4001-82f3-000ee10fb3f6\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -285,7 +285,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"submitted\",\"request_id\":\"007b22f3-0002-4002-82f3-000ee1114d0f\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0002-4002-82f3-000ee1114d0f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0002-4002-82f3-000ee1114d0f\",\"submission_key\":\"bk-tidewater.example-20261120-logo-2\",\"message\":\"Queued. Follow it with wait_for_jobs using a jobs list with its index and these exact endpoint_id, request_id, status_url and response_url. Do NOT submit it again: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"submission_key\":\"bk-tidewater.example-20261120-logo-2\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"request_id\":\"007b22f3-0002-4002-82f3-000ee1114d0f\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0002-4002-82f3-000ee1114d0f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0002-4002-82f3-000ee1114d0f\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -299,7 +299,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"submitted\",\"request_id\":\"007b22f3-0003-4003-82f3-000ee112e628\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0003-4003-82f3-000ee112e628/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0003-4003-82f3-000ee112e628\",\"submission_key\":\"bk-tidewater.example-20261120-logo-3\",\"message\":\"Queued. Follow it with wait_for_jobs using a jobs list with its index and these exact endpoint_id, request_id, status_url and response_url. Do NOT submit it again: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"submission_key\":\"bk-tidewater.example-20261120-logo-3\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"request_id\":\"007b22f3-0003-4003-82f3-000ee112e628\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0003-4003-82f3-000ee112e628/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0003-4003-82f3-000ee112e628\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -313,7 +313,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"submitted\",\"request_id\":\"007b22f3-0004-4004-82f3-000ee1147f41\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0004-4004-82f3-000ee1147f41/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0004-4004-82f3-000ee1147f41\",\"submission_key\":\"bk-tidewater.example-20261120-hero-1\",\"message\":\"Queued. Follow it with wait_for_jobs using a jobs list with its index and these exact endpoint_id, request_id, status_url and response_url. Do NOT submit it again: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"submission_key\":\"bk-tidewater.example-20261120-hero-1\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"request_id\":\"007b22f3-0004-4004-82f3-000ee1147f41\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0004-4004-82f3-000ee1147f41/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0004-4004-82f3-000ee1147f41\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -327,7 +327,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"submitted\",\"request_id\":\"007b22f3-0005-4005-82f3-000ee116185a\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0005-4005-82f3-000ee116185a/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0005-4005-82f3-000ee116185a\",\"submission_key\":\"bk-tidewater.example-20261120-hero-2\",\"message\":\"Queued. Follow it with wait_for_jobs using a jobs list with its index and these exact endpoint_id, request_id, status_url and response_url. Do NOT submit it again: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"submission_key\":\"bk-tidewater.example-20261120-hero-2\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"request_id\":\"007b22f3-0005-4005-82f3-000ee116185a\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0005-4005-82f3-000ee116185a/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0005-4005-82f3-000ee116185a\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -341,7 +341,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"submitted\",\"request_id\":\"007b22f3-0006-4006-82f3-000ee117b173\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0006-4006-82f3-000ee117b173/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0006-4006-82f3-000ee117b173\",\"submission_key\":\"bk-tidewater.example-20261120-hero-3\",\"message\":\"Queued. Follow it with wait_for_jobs using a jobs list with its index and these exact endpoint_id, request_id, status_url and response_url. Do NOT submit it again: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"submission_key\":\"bk-tidewater.example-20261120-hero-3\",\"endpoint_id\":\"fal-ai/ideogram/v3\",\"request_id\":\"007b22f3-0006-4006-82f3-000ee117b173\",\"status_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0006-4006-82f3-000ee117b173/status\",\"response_url\":\"https://queue.fal.run/fal-ai/ideogram/requests/007b22f3-0006-4006-82f3-000ee117b173\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -355,7 +355,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"submitted\",\"request_id\":\"007b22f3-0007-4007-82f3-000ee1194a8c\",\"endpoint_id\":\"fal-ai/kling-video/v2.5-turbo/pro/image-to-video\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/007b22f3-0007-4007-82f3-000ee1194a8c/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/007b22f3-0007-4007-82f3-000ee1194a8c\",\"submission_key\":\"bk-tidewater.example-20261120-promo\",\"message\":\"Queued. Follow it with wait_for_jobs using a jobs list with its index and these exact endpoint_id, request_id, status_url and response_url. Do NOT submit it again: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"submission_key\":\"bk-tidewater.example-20261120-promo\",\"endpoint_id\":\"fal-ai/kling-video/v2.5-turbo/pro/image-to-video\",\"request_id\":\"007b22f3-0007-4007-82f3-000ee1194a8c\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/007b22f3-0007-4007-82f3-000ee1194a8c/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/007b22f3-0007-4007-82f3-000ee1194a8c\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }

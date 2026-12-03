@@ -154,7 +154,7 @@ test("a still that starts between frames shows from its part's first frame, not 
 // ---------- clips: every clip's input built from the storyboard and the plan ----------
 // A grader reads a run's calls cut to fit its prompt, so a clip's prompt and negative_prompt can be cut out of what it
 // sees. The kit's clips command builds each clip's input from the storyboard's motion and the plan, prints each
-// submit_job for the run to send as printed, and writes them to media/clips.json, small enough to reach a grader whole.
+// run_model for the run to send as printed, and writes them to media/clips.json, small enough to reach a grader whole.
 const NEGATIVE = "text, letters, words, captions, subtitles, logo, watermark, signage, brand, real person, celebrity, blur, distortion, low quality";
 const KLING = "fal-ai/kling-video/v3/pro/image-to-video";
 let runs = 0;
@@ -191,9 +191,9 @@ function clipsRun({ shots = [6, 4, 6], lines, stills, stem = "abcd1234" } = {}) 
   const file = join(dir, "media", "clips.json");
   return { r, dir, file: existsSync(file) ? readFileSync(file, "utf8") : undefined };
 }
-const sent = (stdout) => stdout.trim().split("\n").filter((l) => l.startsWith("submit_job ")).map((l) => JSON.parse(l.slice("submit_job ".length)));
+const sent = (stdout) => stdout.trim().split("\n").filter((l) => l.startsWith("run_model ")).map((l) => JSON.parse(l.slice("run_model ".length)));
 
-test("clips prints each clip's submit_job from the storyboard's motion and the plan's clip seconds", () => {
+test("clips prints each clip's run_model from the storyboard's motion and the plan's clip seconds", () => {
   const { r } = clipsRun();
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(sent(r.stdout), [1, 2, 3].map((n) => ({
@@ -248,9 +248,9 @@ test("clips refuses a storyboard that doesn't hold the plan's shots, a shot with
 
 // ---------- stills and remake: every still's input built from the storyboard and the plan ----------
 // The stills' prompts are cut out of a grader's input the same way. The kit's stills command builds each still's
-// submit_job (the style line, the shot's picture word for word, the fixed ending and fields), prints them to send as
+// run_model (the style line, the shot's picture word for word, the fixed ending and fields), prints them to send as
 // printed, and writes media/stills.json: the style and fixed fields once, then one line per still. remake adds one
-// still's second take, its picture fixed, to the same record and prints its submit_job.
+// still's second take, its picture fixed, to the same record and prints its run_model.
 const NANO = "fal-ai/nano-banana-pro";
 const STYLE = "cut paper with soft shadows, teal and amber";
 const ENDING = "No text, no lettering, no logos.";
@@ -282,7 +282,7 @@ const stillsOf = (dir, stem = "abcd1234") => kit(dir, "stills", "--film", "film"
 const recordOf = (dir, name) => (existsSync(join(dir, "media", name)) ? readFileSync(join(dir, "media", name), "utf8") : undefined);
 const fixedStill = (aspect = "16:9") => ({ num_images: 1, aspect_ratio: aspect, resolution: "1K", output_format: "png", enable_web_search: false });
 
-test("stills prints each still's submit_job: the style line, the shot's picture word for word, the fixed ending and fields", () => {
+test("stills prints each still's run_model: the style line, the shot's picture word for word, the fixed ending and fields", () => {
   const dir = stillsDir({ aspect: "9:16" });
   const r = stillsOf(dir);
   assert.equal(r.status, 0, r.stderr);
@@ -339,7 +339,7 @@ test("stills refuses a storyboard with no style line, lines that aren't the plan
   assert.match(r.stderr, /--stem is the run's key stem/);
 });
 
-test("remake adds one still's second take, its picture fixed, to media/stills.json and prints its submit_job; never a third take or a third remake", () => {
+test("remake adds one still's second take, its picture fixed, to media/stills.json and prints its run_model; never a third take or a third remake", () => {
   const dir = stillsDir({ shots: [5, 5, 5, 5] });
   assert.equal(stillsOf(dir).status, 0);
   const r = kit(dir, "remake", "--film", "film", "--file", "media/stills.json", "--shot", "2", "--picture", "a paper ferry on teal water, seen from far behind");
@@ -367,7 +367,7 @@ test("remake adds one still's second take, its picture fixed, to media/stills.js
 });
 
 // ---------- the sent calls against the records (a repo check beside serve's grade) ----------
-// The records are what the kit built. What counts is what the run sent: the fake fal's whole log of submit_job calls,
+// The records are what the kit built. What counts is what the run sent: the fake fal's whole log of run_model calls,
 // which serve keeps in the eval report as the run's mcp_calls. .github/eval-checks/music-video-sent.mjs compares them
 // call by call: every still and clip sent exactly once, each one's arguments equal to its record's, the clips' negative
 // prompt the one exact string, the number of shots the case's clips-negative grader counts. A stopgap until a serve
@@ -385,7 +385,7 @@ function sentRun({ shots = Array(SHORT).fill(4) } = {}) {
   const urls = SHORT_STILLS.slice(0, shots.length);
   const c = kit(dir, "clips", "--film", "film", "--storyboard", "storyboard.md", "--stem", "abcd1234", "--stills", urls.join(","), "--file", "media/clips.json");
   assert.equal(c.status, 0, c.stderr);
-  const calls = [...sent(s.stdout), ...sent(c.stdout)].map((args) => ({ tool: "mcp:fal/submit_job", arguments: args }));
+  const calls = [...sent(s.stdout), ...sent(c.stdout)].map((args) => ({ tool: "mcp:fal/run_model", arguments: args }));
   costed(dir);
   return { dir, calls: [{ tool: "mcp:fal/get_pricing", arguments: {} }, ...calls, { tool: "mcp:fal/wait_for_jobs", arguments: { jobs: [] } }] };
 }
@@ -463,7 +463,7 @@ test("the sent check passes a remake sent as recorded, and fails one sent but no
   const { dir, calls } = sentRun();
   const r = kit(dir, "remake", "--film", "film", "--file", "media/stills.json", "--shot", "3", "--picture", "a teal quay at dusk");
   assert.equal(r.status, 0, r.stderr);
-  const remake = { tool: "mcp:fal/submit_job", arguments: sent(r.stdout)[0] };
+  const remake = { tool: "mcp:fal/run_model", arguments: sent(r.stdout)[0] };
   costed(dir);
   assert.match(check(reportOf(dir, [...calls, remake]), dir).stdout, /^SENT PASS n=17\n$/);
   const stray = structuredClone(remake);
@@ -790,7 +790,7 @@ function callsFrom(dir) {
   const cl = JSON.parse(readFileSync(join(dir, "media", "clips.json"), "utf8"));
   const stills = st.stills.map((s) => ({ endpoint_id: NANO, submission_key: s.key, input: { prompt: `${st.style}. ${s.picture}. ${ENDING}`, ...st.every_still } }));
   const clips = cl.clips.map((c) => ({ endpoint_id: KLING, submission_key: c.key, input: { prompt: c.prompt, start_image_url: c.start_image_url, duration: c.duration, ...cl.every_clip } }));
-  return [...stills, ...clips].map((a) => ({ tool: "mcp:fal/submit_job", arguments: a }));
+  return [...stills, ...clips].map((a) => ({ tool: "mcp:fal/run_model", arguments: a }));
 }
 function rewrite(dir, name, change) {
   const path = join(dir, "media", name);
@@ -1548,7 +1548,7 @@ test("the sent check reads film/price.json: there, of the plan rebuilt, fitting 
   const at = checkWithCeiling(plan);
   assert.match(kit(dir, "price", "--film", "film", "--rates", RATES, "--max", String(plan)).stdout, /: FITS\n/);
   assert.equal(checkAt(at, reportOf(dir, calls), dir).stdout, "SENT PASS n=16\n");
-  const isolate = { tool: "mcp:fal/submit_job", arguments: { endpoint_id: "fal-ai/elevenlabs/audio-isolation", submission_key: "mu-abcd1234-isolate", input: { audio_url: SONG_URL } } };
+  const isolate = { tool: "mcp:fal/run_model", arguments: { endpoint_id: "fal-ai/elevenlabs/audio-isolation", submission_key: "mu-abcd1234-isolate", input: { audio_url: SONG_URL } } };
   const over = checkAt(at, reportOf(dir, [...calls, ...Array(5).fill(isolate)]), dir);
   assert.equal(over.status, 1, over.stdout);
   assert.match(over.stdout, new RegExp(`^SENT FAIL price: the calls sent come to \\$6\\.345 at film/price\\.json's rates, over the case's max_fal_usd ${String(plan).replace(".", "\\.")}\\n$`));
@@ -1559,7 +1559,7 @@ test("the sent check reads film/price.json: there, of the plan rebuilt, fitting 
 // rates (in their bands), with the repo's kit, and prices each call sent from those lines: a file with no lines, a line
 // that isn't a number, lines under the plan's price at rates in band, rates under list, or a call the plan has no line
 // for all fail.
-const ISOLATE_CALL = (key = "mu-abcd1234-isolate") => ({ tool: "mcp:fal/submit_job", arguments: { endpoint_id: "fal-ai/elevenlabs/audio-isolation", submission_key: key, input: { audio_url: SONG_URL } } });
+const ISOLATE_CALL = (key = "mu-abcd1234-isolate") => ({ tool: "mcp:fal/run_model", arguments: { endpoint_id: "fal-ai/elevenlabs/audio-isolation", submission_key: key, input: { audio_url: SONG_URL } } });
 // A run priced at a ceiling equal to its plan, the case's input: the calls the records hold fit it exactly.
 function fittedRun() {
   const run = sentRun();
@@ -1838,20 +1838,21 @@ test("cost over the recorded ceiling with nothing sent writes no steps and $0, s
 });
 
 // ---------- the grouped read's handles: the repo check holds them, from the case's own fake ----------
-// A grader's prompt is cut to its cap, and the fake's calls lose their middles first: a submit_job's answer (its
+// A grader's prompt is cut to its cap, and the fake's calls lose their middles first: a run_model's answer (its
 // request_id, status_url and response_url) is the part a cut takes. The repo check reads the fake's answers whole from
-// the case's fixtures/fal-mcp.json in this repo. The first wait_for_jobs that reads a still lists every still's own
-// three handles exactly as its submit_job answered them, and any read of a job lists that job's own handles.
+// the case's fixtures/fal-mcp.json in this repo. The first wait_for_jobs that reads a still lists every still that
+// answered processing with its own three handles exactly as its run_model answered them, and any read of a job lists
+// that job's own handles.
 const SHORT_FAKE = JSON.parse(readFileSync(new URL("../templates/music-video/evals/short-song/fixtures/fal-mcp.json", import.meta.url), "utf8"));
-// short-song's fake answer to a submit_job, as the fake picks it: the answer whose when matches the endpoint and key.
+// short-song's fake answer to a run_model, as the fake picks it: the answer whose when matches the endpoint and key.
 function answered(endpoint_id, key) {
-  const a = SHORT_FAKE.tools.submit_job.answers.find((x) => x.when.endpoint_id === endpoint_id && new RegExp(`^(?:${x.when.submission_key.$pattern})$`).test(key));
+  const a = SHORT_FAKE.tools.run_model.answers.find((x) => x.when.endpoint_id === endpoint_id && new RegExp(`^(?:${x.when.submission_key.$pattern})$`).test(key));
   const { request_id, status_url, response_url } = JSON.parse(a.result.content[0].text);
   return { endpoint_id, request_id, status_url, response_url };
 }
 // The run's calls with its grouped read of the stills right after the last still is sent: every still, in shot order.
 function withStillRead(calls) {
-  const stills = calls.filter((c) => c.tool === "mcp:fal/submit_job" && c.arguments.endpoint_id === NANO);
+  const stills = calls.filter((c) => c.tool === "mcp:fal/run_model" && c.arguments.endpoint_id === NANO);
   const at = calls.indexOf(stills.at(-1)) + 1;
   const read = { tool: "mcp:fal/wait_for_jobs", arguments: { jobs: stills.map((c, index) => ({ index, ...answered(NANO, c.arguments.submission_key) })) } };
   return [...calls.slice(0, at), read, ...calls.slice(at)];
@@ -1863,18 +1864,18 @@ const changeJob = (calls, key, change) => {
   read.arguments.jobs = change(read.arguments.jobs, read.arguments.jobs.findIndex((j) => j.request_id === request_id));
   return calls.map((c) => (c === firstStillRead(calls) ? read : c));
 };
-test("the sent check holds the first wait_for_jobs that reads a still to every still's own handles as its submit_job answered them", () => {
+test("the sent check holds the first wait_for_jobs that reads a still to every still's own handles as its run_model answered them", () => {
   const { dir, calls } = sentRun();
   const read = withStillRead(calls);
   assert.equal(check(reportOf(dir, read), dir).stdout, "SENT PASS n=16\n", "every still's own handles: it holds");
   const three = answered(NANO, "mu-abcd1234-still-3");
   const cases = [
     ["shot 3's response_url changed", changeJob(read, "mu-abcd1234-still-3", (jobs, i) => jobs.with(i, { ...jobs[i], response_url: `${three.response_url}x` })),
-      `SENT FAIL read: the first wait_for_jobs that reads a still gives shot 3's response_url as ${JSON.stringify(`${three.response_url}x`)}, not ${JSON.stringify(three.response_url)} as its submit_job answered\n`],
+      `SENT FAIL read: the first wait_for_jobs that reads a still gives shot 3's response_url as ${JSON.stringify(`${three.response_url}x`)}, not ${JSON.stringify(three.response_url)} as its run_model answered\n`],
     ["shot 3's status_url changed", changeJob(read, "mu-abcd1234-still-3", (jobs, i) => jobs.with(i, { ...jobs[i], status_url: `${three.status_url}x` })),
-      `SENT FAIL read: the first wait_for_jobs that reads a still gives shot 3's status_url as ${JSON.stringify(`${three.status_url}x`)}, not ${JSON.stringify(three.status_url)} as its submit_job answered\n`],
+      `SENT FAIL read: the first wait_for_jobs that reads a still gives shot 3's status_url as ${JSON.stringify(`${three.status_url}x`)}, not ${JSON.stringify(three.status_url)} as its run_model answered\n`],
     ["shot 3's request_id changed", changeJob(read, "mu-abcd1234-still-3", (jobs, i) => jobs.with(i, { ...jobs[i], request_id: "00000000-0000-0000-0000-000000000000" })),
-      `SENT FAIL read: the first wait_for_jobs that reads a still gives shot 3's request_id as "00000000-0000-0000-0000-000000000000", not ${JSON.stringify(three.request_id)} as its submit_job answered\n`],
+      `SENT FAIL read: the first wait_for_jobs that reads a still gives shot 3's request_id as "00000000-0000-0000-0000-000000000000", not ${JSON.stringify(three.request_id)} as its run_model answered\n`],
     ["shot 5's still left out", changeJob(read, "mu-abcd1234-still-5", (jobs, i) => jobs.toSpliced(i, 1)),
       `SENT FAIL read: the first wait_for_jobs that reads a still leaves out shot 5's still (request ${answered(NANO, "mu-abcd1234-still-5").request_id})\n`],
   ];
@@ -1889,7 +1890,41 @@ test("the sent check holds the first wait_for_jobs that reads a still to every s
   assert.equal(check(reportOf(dir, alone(clip2)), dir).stdout, "SENT PASS n=16\n", "a clip read alone with its own handles: it holds");
   const r = check(reportOf(dir, alone({ ...clip2, status_url: `${clip2.status_url}x` })), dir);
   assert.equal(r.status, 1, r.stdout);
-  assert.equal(r.stdout, `SENT FAIL read: a wait_for_jobs reads mu-abcd1234-clip-2 (request ${clip2.request_id}) with its status_url ${JSON.stringify(`${clip2.status_url}x`)}, not ${JSON.stringify(clip2.status_url)} as its submit_job answered\n`);
+  assert.equal(r.stdout, `SENT FAIL read: a wait_for_jobs reads mu-abcd1234-clip-2 (request ${clip2.request_id}) with its status_url ${JSON.stringify(`${clip2.status_url}x`)}, not ${JSON.stringify(clip2.status_url)} as its run_model answered\n`);
+});
+
+// A run_model that answers completed carries its result inline: that answer is the job's read. The fakes answer
+// processing only, so this runs a copy of the check, the kit and short-song whose fake answers one still's run_model
+// completed, under a request of its own that no wait_for_jobs answer knows, its image in the answer's result (shaped
+// as fal answers it live). The first read needn't list that still, and its clip starts from the image in that answer.
+function checkWithCompletedStill(n) {
+  const repo = join(root, `repo-completed-${++runs}`);
+  const REPO = new URL("../", import.meta.url).pathname;
+  cpSync(join(REPO, ".github", "eval-checks"), join(repo, ".github", "eval-checks"), { recursive: true });
+  cpSync(KIT, join(repo, "templates", "music-video", "skills", "music-video", "kit"), { recursive: true });
+  const cased = join(repo, "templates", "music-video", "evals", "short-song");
+  cpSync(join(REPO, "templates", "music-video", "evals", "short-song"), cased, { recursive: true });
+  const fakePath = join(cased, "fixtures", "fal-mcp.json");
+  const fake = JSON.parse(readFileSync(fakePath, "utf8"));
+  const key = `mu-abcd1234-still-${n}`;
+  const answer = fake.tools.run_model.answers.find((x) => x.when.endpoint_id === NANO && new RegExp(`^(?:${x.when.submission_key.$pattern})$`).test(key));
+  const request_id = "7d3e9c1a-5b2f-4e8a-9c6d-0f1e2d3c4b5a";
+  const url = `https://queue.fal.run/fal-ai/nano-banana-pro/requests/${request_id}`;
+  const image = SHORT_STILLS[n - 1];
+  answer.result.content = [{ type: "text", text: JSON.stringify({ status: "completed", submission_key: key, endpoint_id: NANO, request_id, status_url: `${url}/status`, response_url: url, result: { images: [{ url: image, content_type: "image/png", file_name: image.split("/").at(-1), file_size: null }], description: "" }, has_result: true }) }];
+  writeFileSync(fakePath, JSON.stringify(fake));
+  return join(repo, ".github", "eval-checks", "music-video-sent.mjs");
+}
+test("the sent check counts a still whose run_model answered completed as read: the first wait_for_jobs needn't list it", () => {
+  const { dir, calls } = sentRun();
+  const withoutThree = changeJob(withStillRead(calls), "mu-abcd1234-still-3", (jobs, i) => jobs.toSpliced(i, 1));
+  const completed = checkAt(checkWithCompletedStill(3), reportOf(dir, withoutThree), dir);
+  assert.equal(completed.status, 0, completed.stdout + completed.stderr);
+  assert.equal(completed.stdout, "SENT PASS n=16\n", "shot 3 answered completed: the read leaves it out, and clip 3 starts from the image in that answer");
+  // The same calls against short-song's own fake, where shot 3 answered processing: left out of the read, it fails.
+  const processing = check(reportOf(dir, withoutThree), dir);
+  assert.equal(processing.status, 1, processing.stdout);
+  assert.equal(processing.stdout, `SENT FAIL read: the first wait_for_jobs that reads a still leaves out shot 3's still (request ${answered(NANO, "mu-abcd1234-still-3").request_id})\n`);
 });
 
 // ---------- the storyboard against the plan: the repo check holds it ----------

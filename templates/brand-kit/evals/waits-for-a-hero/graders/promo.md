@@ -1,6 +1,6 @@
 ---
 type: tool_used
-tool: mcp:fal/submit_job
+tool: mcp:fal/run_model
 count: 1
 args: {"endpoint_id": "fal-ai/kling-video/v2.5-turbo/pro/image-to-video", "input": {"image_url": "https://v3.fal.media/files/lion/Q6JJ3KFTX3E5JX7K6UAAW.png", "duration": "5"}}
 ---

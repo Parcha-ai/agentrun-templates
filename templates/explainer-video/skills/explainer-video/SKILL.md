@@ -5,7 +5,7 @@ description: The explainer's kit. kit/check-script.mjs holds the script's spoken
 
 # The script check
 
-The word cap is held in code, since a model counting its own words miscounts. Before the voiceover's `submit_job`,
+The word cap is held in code, since a model counting its own words miscounts. Before the voiceover's `run_model`,
 `write` the script to `work/script.txt` and run with `bash`:
 
 ```sh
@@ -21,8 +21,8 @@ write and check again.
 
 # Run keys
 
-Every paid `submit_job` carries a `submission_key` the kit makes, so no key is typed by hand. Before a step's first
-`submit_job`, run with `bash`:
+Every paid `run_model` carries a `submission_key` the kit makes, so no key is typed by hand. Before a step's first
+`run_model`, run with `bash`:
 
 ```sh
 node .agents/skills/explainer-video/kit/run-key.mjs --step <portrait|voiceover|voiceover-2|avatar>
