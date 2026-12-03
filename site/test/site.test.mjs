@@ -339,6 +339,11 @@ test("builds the fixture into pages that pass the checker", async () => {
     // The address box takes what people type ("agentrun.example.com"): the script adds https, the browser must not refuse it first.
     assert.match(page, /<form method="dialog" data-install-form novalidate>/);
     assert.match(page, /<input id="ar-address" name="address" type="text" inputmode="url"/);
+    // AgentRun's hosted console refuses a template whose needs name GitHub, optional ones too, and the fixture's list of
+    // what it installs is empty: the dialog asks for the reader's own AgentRun and says why, as does the Markdown twin.
+    assert.doesNotMatch(page, /data-install-hosted/);
+    assert.match(page, /<h2 id="ask-title" class="caps section-label">Your AgentRun address<\/h2>\s*<p>AgentRun&#39;s hosted console can&#39;t install templates that use GitHub, so this one needs your own AgentRun\. The page opens/);
+    assert.match(readFileSync(join(out, "templates", "sample-watch.md"), "utf8"), /^AgentRun's hosted console can't install templates that use GitHub, so this one needs your own AgentRun\.$/m);
     // Sample output comes right after Install, before the details.
     assert.ok(page.indexOf('id="sample"') < page.indexOf('id="does"') && page.indexOf('id="install"') < page.indexOf('id="sample"'));
     // Marketplace surfaces stay square; shared website onboarding keeps its own styling.
@@ -495,6 +500,56 @@ test("a template that starts on an event gets the Triggers tab and the /triggers
     assert.match(readFileSync(join(out, "index.md"), "utf8"), /^Start on an event: https:\/\/marketplace\.agentrun\.ai\/triggers\.md$/m);
   } finally {
     for (const d of [root, out, cache]) rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test("Install offers AgentRun's hosted console only for a template site/hosted-console.json lists", async () => {
+  const root = mkdtempSync(join(tmpdir(), "site-hosted-"));
+  const cache = mkdtempSync(join(tmpdir(), "site-cache-"));
+  const outs = [];
+  const built = async () => {
+    const out = mkdtempSync(join(tmpdir(), "site-dist-"));
+    outs.push(out);
+    await build({ root, out, sha: SHA, offline: true, cacheDir: cache, log: () => {} });
+    assert.deepEqual(check({ dir: out, baseUrl: "https://marketplace.agentrun.ai" }).problems, []);
+    const page = readFileSync(join(out, "templates", "sample-watch", "index.html"), "utf8");
+    return { dialog: /<dialog class="card" data-install-dialog[\s\S]*?<\/dialog>/.exec(page)?.[0] ?? "", md: readFileSync(join(out, "templates", "sample-watch.md"), "utf8") };
+  };
+  try {
+    cpSync(fixture, root, { recursive: true });
+    const manifest = join(root, "templates", "sample-watch", "agent.md");
+    const text = readFileSync(manifest, "utf8");
+    // Without its optional GitHub tools, nothing it uses keeps it off the hosted console.
+    const noGithub = text.replace(/^mcp:\n(?: {2}.*\n)+/m, "");
+    assert.notEqual(noGithub, text, "the fixture has an mcp list to drop");
+    writeFileSync(manifest, noGithub);
+    mkdirSync(join(root, "site"));
+    const list = join(root, "site", "hosted-console.json");
+
+    // Not listed: the dialog asks for the reader's own AgentRun, saying the hosted console doesn't offer it yet.
+    let { dialog, md } = await built();
+    assert.doesNotMatch(dialog, /data-install-hosted/);
+    assert.match(dialog, /<p>AgentRun&#39;s hosted console doesn&#39;t offer this template yet, so it needs your own AgentRun\. The page opens/);
+    assert.match(md, /^AgentRun's hosted console doesn't offer this template yet, so it needs your own AgentRun\.$/m);
+
+    // Listed: the hosted console is the suggested choice, and the field stays for a self-hosted AgentRun.
+    writeFileSync(list, JSON.stringify(["sample-watch"]));
+    ({ dialog, md } = await built());
+    assert.match(dialog, /<h2 id="ask-title" class="caps section-label">Where to install<\/h2>[\s\S]*?<p class="row"><button type="button" class="btn btn-solid" data-install-hosted>Use AgentRun's hosted console<\/button><\/p>\s*<p class="meta hosted-note">Opens console\.agentrun\.ai\.<\/p>\s*<label class="caps" for="ar-address">Or your own AgentRun's address<\/label>\s*<input id="ar-address"/);
+    // Enter in the field submits the typed address: the hosted console's button is not a submit button.
+    assert.deepEqual([...dialog.matchAll(/<button type="submit"[^>]*>([^<]*)</g)].map((m) => m[1]), ["Open the install screen"]);
+    assert.doesNotMatch(dialog, /needs your own AgentRun/);
+    const link = `https://console.agentrun.ai/#/templates/install?src=${encodeURIComponent(`github:Parcha-ai/agentrun-templates/templates/sample-watch@${SHA}`)}`;
+    assert.ok(md.split("\n").includes(`On AgentRun's hosted console: <${link}>`), "the Markdown twin gives the hosted console's install link");
+
+    // A name the index doesn't list, or a template the hosted console refuses, fails the build.
+    writeFileSync(list, JSON.stringify(["sample-missing"]));
+    await assert.rejects(built(), /site\/hosted-console\.json names sample-missing, which is not in the index/);
+    writeFileSync(manifest, text);
+    writeFileSync(list, JSON.stringify(["sample-watch"]));
+    await assert.rejects(built(), /site\/hosted-console\.json names sample-watch, which uses GitHub: the hosted console refuses it/);
+  } finally {
+    for (const d of [root, cache, ...outs]) rmSync(d, { recursive: true, force: true });
   }
 });
 

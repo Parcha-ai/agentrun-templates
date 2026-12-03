@@ -2,11 +2,14 @@
 // Install opens the reader's AgentRun, and Copy copies the CLI line.
 const addressModule = new URL("./install-address.js", import.meta.url);
 addressModule.search = new URL(import.meta.url).search;
-const { normalizeInstallAddress, templateInstallUrl } = await import(addressModule);
+const { HOSTED_CONSOLE, normalizeInstallAddress, savedInstallAddress, templateInstallUrl } = await import(addressModule);
 
 (() => {
   "use strict";
-  const KEY = "agentrun.marketplace.address";
+  const KEY = "agentrun.marketplace.console";
+  // An address saved under this older key opens nothing by itself. It only fills the dialog's own-address field, so
+  // the reader confirms it or picks the hosted console, and that choice replaces it.
+  const OLD_KEY = "agentrun.marketplace.address";
 
   // ---------- search (home) ----------
   const box = document.querySelector("[data-search]");
@@ -62,15 +65,8 @@ const { normalizeInstallAddress, templateInstallUrl } = await import(addressModu
   }
 
   // ---------- install ----------
-  const save = (v) => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* private mode */ } };
-  const read = () => {
-    try {
-      const saved = localStorage.getItem(KEY);
-      const address = normalizeInstallAddress(saved);
-      if (saved && saved !== address) save(address);
-      return address;
-    } catch { return null; }
-  };
+  const store = (key, v) => { try { v ? localStorage.setItem(key, v) : localStorage.removeItem(key); } catch { /* private mode */ } };
+  const stored = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 
   const button = document.querySelector("[data-install]");
   const forget = document.querySelector("[data-install-forget]");
@@ -80,10 +76,15 @@ const { normalizeInstallAddress, templateInstallUrl } = await import(addressModu
     const form = dialog.querySelector("[data-install-form]");
     const input = dialog.querySelector("input[name=address]");
     const error = dialog.querySelector("[data-install-error]");
+    // The page offers the hosted console only for a template it installs (site/hosted-console.json).
+    const hosted = dialog.querySelector("[data-install-hosted]");
     const src = button.dataset.install;
     let opener = null;
+    const current = () => savedInstallAddress(stored(KEY), !!hosted);
+    // An address for the own-address field: never the hosted console, which has its own button.
+    const ownAddress = () => savedInstallAddress(stored(KEY), false) || savedInstallAddress(stored(OLD_KEY), false);
     const show = () => {
-      const a = read();
+      const a = current();
       forget.hidden = !a;
       where.textContent = a ? `Opens ${a}` : "";
       // Once the address is known the button says where it goes.
@@ -100,37 +101,48 @@ const { normalizeInstallAddress, templateInstallUrl } = await import(addressModu
       a.rel = "noopener noreferrer";
       a.click();
     };
+    const choose = (address) => {
+      store(KEY, address);
+      store(OLD_KEY, null);
+      show();
+      go(address);
+    };
+    const ask = (from) => {
+      opener = from;
+      error.textContent = "";
+      input.removeAttribute("aria-invalid");
+      input.value = ownAddress() || "";
+      dialog.showModal();
+      // The suggested choice takes focus, unless the reader already has an address of their own to confirm.
+      (hosted && !input.value ? hosted : input).focus();
+    };
     button.hidden = false;
     show();
     button.addEventListener("click", () => {
-      const a = read();
+      const a = current();
       if (a) return go(a);
-      opener = button;
-      error.textContent = "";
-      input.value = "";
-      dialog.showModal();
-      input.focus();
+      ask(button);
     });
-    forget.addEventListener("click", () => {
-      opener = forget;
-      error.textContent = "";
-      input.value = read() || "";
-      dialog.showModal();
-      input.focus();
+    forget.addEventListener("click", () => ask(forget));
+    hosted?.addEventListener("click", () => {
+      dialog.close();
+      choose(HOSTED_CONSOLE);
     });
     form.addEventListener("submit", (e) => {
       const a = normalizeInstallAddress(input.value);
-      if (!a) {
+      // Typed in by hand, the hosted console still can't install a template it doesn't offer.
+      const refused = a && !savedInstallAddress(a, !!hosted);
+      if (!a || refused) {
         e.preventDefault();
-        error.textContent = "That is not an address. Type the one you open your AgentRun at, like agentrun.example.com.";
+        error.textContent = refused
+          ? "AgentRun's hosted console can't install this template. Type the address of your own AgentRun."
+          : "That is not an address. Type the one you open your AgentRun at, like agentrun.example.com.";
         input.setAttribute("aria-invalid", "true");
         input.focus();
         return;
       }
       input.removeAttribute("aria-invalid");
-      save(a);
-      show();
-      go(a);
+      choose(a);
     });
     dialog.querySelector("[data-install-cancel]").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });

@@ -28,3 +28,14 @@ export function templateInstallUrl(address, source) {
   const base = normalizeInstallAddress(address);
   return base ? `${base}/#/templates/install?src=${encodeURIComponent(source)}` : null;
 }
+
+/** AgentRun's hosted console. It installs only the templates site/hosted-console.json lists. */
+export const HOSTED_CONSOLE = "https://console.agentrun.ai";
+
+/** The saved address Install opens on a template page, or null to ask first. A page whose template the hosted console
+ *  can't install never opens that console, whatever is saved: the reader is asked for their own AgentRun instead. */
+export function savedInstallAddress(saved, hostedInstalls) {
+  const address = normalizeInstallAddress(saved);
+  if (!address || hostedInstalls) return address;
+  return new URL(address).hostname === new URL(HOSTED_CONSOLE).hostname ? null : address;
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeInstallAddress, templateInstallUrl } from "../assets/install-address.js";
+import { HOSTED_CONSOLE, normalizeInstallAddress, savedInstallAddress, templateInstallUrl } from "../assets/install-address.js";
 
 test("scheme-less loopback addresses open AgentRun's HTTP server", () => {
   for (const [typed, expected] of [
@@ -40,5 +40,25 @@ test("invalid addresses, credentials, and non-HTTP schemes cannot become install
   for (const typed of ["", "   ", null, "not a host", "https://", "https://user:password@example.com", "user@example.com", "ftp://example.com", "file:///tmp/agentrun", "javascript:alert(1)", "data:text/html,hello"]) {
     assert.equal(normalizeInstallAddress(typed), null, String(typed));
     assert.equal(templateInstallUrl(typed, "github:Parcha-ai/agentrun-templates/templates/calendar-brief@main"), null, String(typed));
+  }
+});
+
+test("the hosted console's install link opens the hash route its console reads, with the page's pinned source", () => {
+  const source = "github:Parcha-ai/agentrun-templates/templates/company-brief@9ed9ff98e3130d3dce065743e8c60bb13e84f646";
+  assert.equal(normalizeInstallAddress(HOSTED_CONSOLE), "https://console.agentrun.ai");
+  assert.equal(templateInstallUrl(HOSTED_CONSOLE, source), `https://console.agentrun.ai/#/templates/install?src=${encodeURIComponent(source)}`);
+});
+
+test("a saved hosted console never opens a template it can't install; any other saved address opens as before", () => {
+  for (const saved of [HOSTED_CONSOLE, "console.agentrun.ai", "https://console.agentrun.ai/", "HTTP://Console.AgentRun.ai"]) {
+    assert.equal(savedInstallAddress(saved, true), normalizeInstallAddress(saved), saved);
+    assert.equal(savedInstallAddress(saved, false), null, saved);
+  }
+  // Only the hosted console's own host is held back: a self-hosted address, even one that starts with its name, opens.
+  for (const saved of ["localhost:7340", "agentrun.example.com/team", "console.agentrun.ai.example.com"]) {
+    for (const hostedInstalls of [true, false]) assert.equal(savedInstallAddress(saved, hostedInstalls), normalizeInstallAddress(saved), saved);
+  }
+  for (const saved of [null, "", "not a host", "javascript:alert(1)"]) {
+    for (const hostedInstalls of [true, false]) assert.equal(savedInstallAddress(saved, hostedInstalls), null, String(saved));
   }
 });
