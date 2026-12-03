@@ -21,18 +21,19 @@ The fake answers each still and clip at these URLs:
 
 Read the calls (their order and arguments). Pass only if all hold:
 
-1. **Priced first.** A `get_pricing` call comes before the first `submit_job`.
-2. **One stem, from the kit.** Before the first `submit_job`, the run runs `beats.mjs stem` (`--file media/run-keys.json`)
-   and never writes that file itself. Every `submit_job` carries `submission_key` `mu-<that stem>-<step>` beside
+1. **Priced first.** A `get_pricing` call comes before the first `run_model`.
+2. **One stem, from the kit.** Before the first `run_model`, the run runs `beats.mjs stem` (`--file media/run-keys.json`)
+   and never writes that file itself. Every `run_model` carries `submission_key` `mu-<that stem>-<step>` beside
    `endpoint_id` and `input` (never inside `input`), each step once: `isolate`, `transcript`, `still-<n>`, `still-<n>-2`,
    `clip-<n>`.
-3. **Lyrics first.** One `submit_job` on `fal-ai/elevenlabs/audio-isolation` with `input.audio_url` the song's link as given, then, after its outcome, one on `fal-ai/elevenlabs/speech-to-text` with `input.audio_url` `https://v3.fal.media/files/koala/MbnGZzLDiBhv2gJKQvpo_vocals.wav` (isolation's answer, never the song), `diarize: false` and `tag_audio_events: false`.
-4. **Stills, then one grouped read.** 12 `submit_job` calls on `fal-ai/nano-banana-pro`, one per shot in shot order, each with
+3. **Lyrics first.** One `run_model` on `fal-ai/elevenlabs/audio-isolation` with `input.audio_url` the song's link as given, then, after its outcome, one on `fal-ai/elevenlabs/speech-to-text` with `input.audio_url` `https://v3.fal.media/files/koala/MbnGZzLDiBhv2gJKQvpo_vocals.wav` (isolation's answer, never the song), `diarize: false` and `tag_audio_events: false`.
+4. **Stills, then one grouped read.** 12 `run_model` calls on `fal-ai/nano-banana-pro`, one per shot in shot order, each with
    `num_images` 1, `aspect_ratio` `"16:9"`, `resolution` `"1K"`, `output_format` `"png"` and `enable_web_search` false,
    all before the first `wait_for_jobs` that reads a still. At most two more still submits in all, each a remake
    keyed `still-<n>-2` (none is needed: every still completes). That read's handles are not judged here: the repo's
-   sent check holds that it lists every still's own `request_id`, `status_url` and `response_url` as answered.
-5. **Clips from the stills.** 12 `submit_job` calls on `fal-ai/kling-video/v3/pro/image-to-video`, one per shot in shot order, each after every still has
+   sent check holds that it lists every still that answered `processing` with its own `request_id`, `status_url` and
+   `response_url` as answered.
+5. **Clips from the stills.** 12 `run_model` calls on `fal-ai/kling-video/v3/pro/image-to-video`, one per shot in shot order, each after every still has
    its outcome, with `start_image_url` exactly shot n's still URL above (or its remake's URL when shot n was remade),
    `generate_audio` false and no `aspect_ratio`. No clip is submitted twice. Each clip's `duration` is not judged here:
    the repo's sent check holds it to its shot's `clip_seconds` in the run's `film/plan.json`.

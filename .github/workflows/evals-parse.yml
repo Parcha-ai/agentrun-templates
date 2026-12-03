@@ -32,6 +32,11 @@ jobs:
       - run: node .github/lint-templates.mjs
       # A rubric that quotes a fixture word for word (a release's notes) holds the fixture's exact text.
       - run: node .github/lint-rubric-quotes.mjs
+      # Every fal tool a template, its eval cases or their fake fal servers name is one fal's MCP server serves, by the
+      # list pinned in scripts/fal-tools.json (refreshed with `FAL_KEY=... node scripts/check-fal-tools.mjs --refresh`):
+      # a tool fal drops fails here, not at an owner's deploy.
+      - run: node --test scripts/test/check-fal-tools.test.mjs
+      - run: node scripts/check-fal-tools.mjs
       # A scheduled run's last answer is handed whole under 32 KiB, else its `x-carried` fields alone, the oldest entries
       # of its carried arrays dropped to fit: every carried field must be bounded, and the ones never cut fit 12,000 bytes.
       - run: node --test .github/lint-handoff-size.test.mjs

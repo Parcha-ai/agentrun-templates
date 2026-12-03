@@ -15,15 +15,14 @@ tools: [read, write, web_save]
 mcp:
   - source: url
     toolkit: fal
-    tools: [get_pricing, get_model_schema, submit_job, run_model, wait_for_jobs, get_submission]
+    tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
     reason: "Transcripts, dubs and lipsync on fal.ai with the fal key this server keeps. Held to ElevenLabs isolation, speech-to-text, dubbing and sync-lipsync v2. About $0.86 a minute a language, $3 more with lipsync, billed to your fal account, or on hosted AgentRun as run spend."
-    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, submit_job, run_model]
-    # The dubs and the lipsyncs queue on submit_job; the voice tracks and transcripts run on run_model: a run can't reach
-    # any other model (sync-lipsync v3 included).
+    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
+    # Every job runs on run_model, held to the voice tracks, transcripts, dubs and lipsyncs: a run can't reach any other
+    # model (sync-lipsync v3 included).
     pin:
-      submit_job: { endpoint_id: ["fal-ai/elevenlabs/dubbing", "fal-ai/sync-lipsync/v2"] }
-      run_model: { endpoint_id: ["fal-ai/elevenlabs/audio-isolation", "fal-ai/elevenlabs/speech-to-text"] }
+      run_model: { endpoint_id: ["fal-ai/elevenlabs/audio-isolation", "fal-ai/elevenlabs/speech-to-text", "fal-ai/elevenlabs/dubbing", "fal-ai/sync-lipsync/v2"] }
 inputs:
   video_url: { type: string, format: uri, title: "Video", maxLength: 2000, description: "A public link to the video file (mp4 or mov), at most 2 minutes, with narration whose voice you own or that is AI-generated. Never a real person's voice: the dub keeps it. The run saves it first to read its length from the file, and stops before anything is paid when it can't. The video goes to fal, ElevenLabs and, with lipsync, Sync Labs.", examples: ["https://example.com/media/product-explainer.mp4"] }
   target_languages: { type: array, required: false, items: { type: string, enum: [es, fr, de, it, pt, pl, nl, sv, da, fi, cs, sk, ro, bg, hr, el, uk, ru, tr, ar, hi, ta, id, ms, ja, ko, zh, en] }, default: [es], title: "Languages", description: "One to five languages to dub into, as ISO 639-1 codes (es Spanish, fr French, de German, it Italian, pt Portuguese, ja Japanese ...). Default Spanish." }
@@ -47,14 +46,14 @@ Each message carries an `Input:` json block: `video_url`, and maybe `target_lang
 (optional, no default). Never stop to ask: take the likeliest reading and say which. Use the first five languages when more are
 given (and say so), each once.
 
-Four endpoints, and only these:
+Four endpoints, each run with `run_model`, and only these:
 
-- `fal-ai/elevenlabs/audio-isolation` (on `run_model`) takes a video and answers its voice as an audio file.
-- `fal-ai/elevenlabs/speech-to-text` (on `run_model`) takes **audio only**: fal refuses a video file in `audio_url`
-  before anything runs. Every transcript is of a voice track audio isolation made, never of a video.
-- `fal-ai/elevenlabs/dubbing` (on `submit_job`) takes the video.
-- `fal-ai/sync-lipsync/v2` (on `submit_job`) takes the source video and a dub's audio, and answers the video with its
-  lips moved to that audio. Never another lipsync model or version.
+- `fal-ai/elevenlabs/audio-isolation` takes a video and answers its voice as an audio file.
+- `fal-ai/elevenlabs/speech-to-text` takes **audio only**: fal refuses a video file in `audio_url` before anything
+  runs. Every transcript is of a voice track audio isolation made, never of a video.
+- `fal-ai/elevenlabs/dubbing` takes the video.
+- `fal-ai/sync-lipsync/v2` takes the source video and a dub's audio, and answers the video with its lips moved to that
+  audio. Never another lipsync model or version.
 
 ## 1. Consent, before any call
 
@@ -126,7 +125,7 @@ with the plan as asked: never drop a language, the captions or the lipsync for p
 
 ## 4. Keys
 
-Every paid call (`run_model`, `submit_job`) gets its own `submission_key`, sent beside `endpoint_id` and `input`,
+Every paid call (each `run_model`) gets its own `submission_key`, sent beside `endpoint_id` and `input`,
 never inside `input`, and kept for that job's retries. The keys share one stem per run:
 
 - Before the first paid call, `read` `media/run-keys.json`. If it holds `{"stem": "<8 lowercase letters and digits>"}`
@@ -142,8 +141,10 @@ never inside `input`, and kept for that job's retries. The keys share one stem p
 - After a lost reply (a timeout, a dropped connection), `get_submission` with that same key before anything else, and
   follow what it answers; `not_found` or `submission_unknown` makes the step failed, never a new paid job.
 
-A `run_model` that answers `processing` is followed with `wait_for_jobs` (one item, index 0, its four handles copied
-exactly as answered) and never run again. fal's `status_url` ends in `/status` but its `response_url` ends at the
+A `run_model` that answers `completed` carries its result: that job is done. One that answers `processing` is
+followed with `wait_for_jobs` and never run again. A voice track or a transcript (steps 5 and 7) is read alone: one
+item, index 0, its four handles copied exactly as answered. The dubs and the lipsyncs are read together, as steps 6
+and 8 say. fal's `status_url` ends in `/status` but its `response_url` ends at the
 request id, with nothing after it: `{"jobs": [{"index": 0, "endpoint_id": "fal-ai/elevenlabs/audio-isolation",
 "request_id": "<id>", "status_url": "https://queue.fal.run/fal-ai/elevenlabs/requests/<id>/status", "response_url":
 "https://queue.fal.run/fal-ai/elevenlabs/requests/<id>"}]}`. Never add `/response` or anything else to it.
@@ -173,19 +174,21 @@ dub still carries it, since the dub says what the video says.
 
 ## 6. Dub every language at once
 
-`submit_job` on `fal-ai/elevenlabs/dubbing` once per language, in the order given, with no other call in between:
+`run_model` on `fal-ai/elevenlabs/dubbing` once per language, in the order given, with no other call in between:
 key `lz-<stem>-dub-<lang>`, `input` exactly `{"video_url": <video_url>, "target_lang": "<lang>", "source_lang":
 "<source_language>"}` (leave `source_lang` out when the transcript gave no language).
 
-Then follow them all with **one** `wait_for_jobs` whose `jobs` list holds every dub's original handles (`endpoint_id`,
-`request_id`, `status_url`, `response_url`), the k-th language at `index` k − 1. While any job is pending, wait the
-`poll_after_seconds` it gives and read only the pending ones again, each under its own index; stop after 15 minutes and
+Follow every dub that answered `processing` with **one** `wait_for_jobs` whose `jobs` list holds each one's original
+handles (`endpoint_id`, `request_id`, `status_url`, `response_url`), the k-th language at `index` k − 1. Each
+`processing` answer suggests a one-item read at index 0: read the dubs together all the same, under these indexes.
+While any job is pending, wait the `poll_after_seconds` it gives and read only the pending ones again, each under its own index; stop after 15 minutes and
 treat what is still pending as failed, with its request id and the error "still running at fal after 15 minutes; it may
 still finish and be billed". Copy each handle exactly as fal returned it, character for
-character: never build, shorten or extend a URL. Never submit a dub again: a second submit is a second bill.
+character: never build, shorten or extend a URL. Never run a dub again: a second `run_model` is a second bill.
 
-A job the wait answers `completed` with a result is done: use it, matched to its language by `index`. A job answered
-`failed` is that language's failure, in fal's words: never submit it again, and keep the others.
+A dub that completed, in its `run_model` answer or in a read, is done: use its result, matched to its language by its
+own call or by `index`. A job answered `failed` is that language's failure, in fal's words: never run it again, and
+keep the others.
 
 ## 7. Save each dub, then its voice and captions
 
@@ -220,15 +223,16 @@ lipsync takes; read each dub's answer all the same. Speech-to-text and lipsync b
 A language with neither (its voice track failed) gets no lipsync job: its step `lipsync-<lang>` is
 failed, with that reason.
 
-`submit_job` on `fal-ai/sync-lipsync/v2` once per such language, in the order given, with no other call in between:
+`run_model` on `fal-ai/sync-lipsync/v2` once per such language, in the order given, with no other call in between:
 key `lz-<stem>-lipsync-<lang>`, `input` exactly `{"video_url": <video_url>, "audio_url": <the dub's audio>,
 "model": "lipsync-2", "sync_mode": "cut_off"}`: the source video as given (the face to move) and the dub's audio.
 `cut_off` ends the lipsync where the video ends, so a dub that runs longer than the video loses its last words in the
 lip-synced copy (the dub itself keeps them). It is the starting choice until a live run shows how such a dub reads.
 
-Then follow them all with **one** `wait_for_jobs`, the k-th lipsync job at `index` k − 1, exactly as step 6 follows the
-dubs (pending ones read again under their own index, 15 minutes at most, handles copied exactly, never submitted
-again). For each completed one, `web_save` its `video.url` to `media/lipsync-<lang>.mp4`. Captions stay those of
+A lipsync that answers `completed` has its result in that answer. Follow every one that answered `processing` with
+**one** `wait_for_jobs`, the k-th lipsync job at `index` k − 1, exactly as step 6 follows the dubs (read together,
+pending ones read again under their own index, 15 minutes at most, handles copied exactly, never run again). For each
+completed one, `web_save` its `video.url` to `media/lipsync-<lang>.mp4`. Captions stay those of
 step 7: the lip-synced copy says the dub's words.
 
 ## When a step fails

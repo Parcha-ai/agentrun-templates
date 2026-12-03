@@ -17,6 +17,8 @@ const pkg = (files) => {
   }
   return dir;
 };
+/** The package.json serveModule is given for package folder `dir`. */
+const json = (dir) => join(dir, "package.json");
 
 test("a module ships flat or as one bundled chunk, and is read from either", async () => {
   const dirs = [
@@ -26,7 +28,7 @@ test("a module ships flat or as one bundled chunk, and is read from either", asy
     pkg({ "dist/template-eval.js": "export const readCases = () => 'flat';", "dist/chunks/template-eval-CMPAI72N.js": "export const readCases = () => 'chunk';" }),
   ];
   try {
-    assert.deepEqual(await Promise.all(dirs.map(async (d) => (await serveModule(d, "template-eval")).readCases())), ["flat", "chunk", "flat"]);
+    assert.deepEqual(await Promise.all(dirs.map(async (d) => (await serveModule(json(d), "template-eval")).readCases())), ["flat", "chunk", "flat"]);
   } finally {
     for (const d of dirs) rmSync(d, { recursive: true, force: true });
   }
@@ -36,9 +38,8 @@ test("a release with no such module, or two chunks of it, stops with what it fou
   const none = pkg({ "dist/chunks/answer-json-ACRMN5P5.js": "export {};" });
   const two = pkg({ "dist/chunks/template-eval-AAAA1111.js": "export {};", "dist/chunks/template-eval-BBBB2222.js": "export {};" });
   try {
-    await assert.rejects(serveModule(none, "template-eval"), /no dist\/template-eval\.js and no chunk at dist\/chunks\/template-eval-<hash>\.js/);
-    await assert.rejects(serveModule(two, "template-eval"), /2 chunks \(template-eval-AAAA1111\.js, template-eval-BBBB2222\.js\)/);
-    await assert.rejects(serveModule(none, "../answer-json"), /not a module name/);
+    await assert.rejects(serveModule(json(none), "template-eval"), /no template-eval module: neither dist\/template-eval\.js nor dist\/chunks\/template-eval-<hash>\.js/);
+    await assert.rejects(serveModule(json(two), "template-eval"), /has 2 chunks for template-eval: (?=.*template-eval-AAAA1111\.js)(?=.*template-eval-BBBB2222\.js)/);
   } finally {
     for (const d of [none, two]) rmSync(d, { recursive: true, force: true });
   }

@@ -1,6 +1,6 @@
 ---
 name: fal-media
-description: Make images and short videos with fal.ai through its MCP server (the `fal` server, tools named mcp:fal/<tool>). Covers picking a model and checking its price, run_model versus submit_job, running several jobs at once and following them without paying twice, the run's key stem, saving each output into the run's files, the current model catalog, the exact inputs of Nano Banana Pro edit and Kling 2.5 Turbo image to video, prompting craft for product photos, and the errors fal returns. Use whenever a task asks for a generated image, a product shot, an ad image, or a short clip.
+description: Make images and short videos with fal.ai through its MCP server (the `fal` server, tools named mcp:fal/<tool>). Covers picking a model and checking its price, run_model and its processing answer, running several jobs at once and following them without paying twice, the run's key stem, saving each output into the run's files, the current model catalog, the exact inputs of Nano Banana Pro edit and Kling 2.5 Turbo image to video, prompting craft for product photos, and the errors fal returns. Use whenever a task asks for a generated image, a product shot, an ad image, or a short clip.
 ---
 
 # Making media with fal
@@ -17,7 +17,6 @@ owner's fal account, so pick the cheapest model that does the job and make each 
 | `get_model_schema` | an endpoint's input and output fields, with defaults | no |
 | `search_models`, `recommend_model` | find an endpoint for a task | no |
 | `run_model` | run an endpoint and wait a short, bounded time; answers `completed` with the result, or `processing` with `request_id`, `status_url` and `response_url` | **yes** |
-| `submit_job` | queue a run and answer at once with `request_id`, `status_url` and `response_url` | **yes** |
 | `wait_for_jobs` | read 1 to 32 jobs by their handles, waiting up to 40 s; gives each job's outcome and any ready result; never submits or reruns | no |
 | `get_submission` | after a lost reply, look a `submission_key` up in fal's journal: the original job's handles, a rejection, `not_found` or `submission_unknown` | no |
 | `cancel_job` | stop a queued or running job; only when the person asks | no |
@@ -28,7 +27,7 @@ and say in your answer which model made the output.
 
 ## The one rule that saves money
 
-**A second `run_model` or `submit_job` is a second bill**, unless it carries the same `submission_key` and the exact
+**A second `run_model` is a second bill**, unless it carries the same `submission_key` and the exact
 same request: that recovers the first job instead of billing again.
 
 - Make one `submission_key` per generation you mean to make (letters, digits and `._:-`, up to 128), send it with the
@@ -50,13 +49,13 @@ same request: that recovers the first job instead of billing again.
 2. **Read its schema** with `get_model_schema` the first time you use an endpoint in a run. Field names differ between
    models (`image_size` or `aspect_ratio`, `duration` as a string or a number). Never guess a field.
 3. **Run it.** Leave `sync_mode` off (false): on, the image comes back inline as a data URI instead of a URL, too big
-   to handle and not kept by fal. `run_model` for an image (most finish in seconds). `submit_job` for a video, then
-   `wait_for_jobs`. Either way, with the generation's `submission_key`.
+   to handle and not kept by fal. `run_model` for both, with the generation's `submission_key`: an image most often
+   answers `completed`; a video answers `processing` once the short wait is over, and you read it with `wait_for_jobs`.
 4. **Save every output into the run's files** with `web_save` (`url`, `path`), under `media/` with a name that says
    what it is: `media/card-1200x630.png`, `media/intro-5s.mp4`. fal's URLs expire on the owner's account default, so a
-   link alone is not a deliverable. Copy each output's URL character for character from its own job's entry in the
-   answer, never retyped or taken from another entry: fal's URLs differ in a few characters, and a wrong one saves
-   another job's file or answers 404. If the save fails, say so and give the URL.
+   link alone is not a deliverable. Copy each output's URL character for character from its own job's answer (its
+   entry, in a `wait_for_jobs` answer), never retyped or taken from another entry: fal's URLs differ in a few
+   characters, and a wrong one saves another job's file or answers 404. If the save fails, say so and give the URL.
 5. **Answer** with the saved paths, the endpoint and its price, and the exact prompt you sent.
 
 Results come back as `{"images": [{"url", "width", "height", "content_type"}]}` for images, `{"video": {"url"}}` for
@@ -64,16 +63,17 @@ video and `{"audio": {"url"}}` for audio. Read the actual answer; don't assume t
 
 ## Several jobs at once
 
-When a task needs several generations that don't depend on each other (ten shots, twelve ad sizes), queue them all
-before reading any, then read them together. This is faster than one after another and bills the same.
+When a task needs several generations that don't depend on each other (ten shots, twelve ad sizes), start them all
+before reading any, then read the ones still running together. `run_model` waits only a short, bounded time, so a slow
+job answers `processing` and the next one starts; this bills the same as one after another.
 
 1. **Price the whole plan first.** One `get_pricing` call with every endpoint of the plan (`endpoint_ids: [...]`).
    For each step, units × `unit_price` (images × the per-image price, seconds × the per-second price). Add the steps.
    Say the total before anything is paid. Over a ceiling the user set (`max_fal_usd`), no paid call at all; with none
    set, nothing is refused for price.
-2. **Queue each job with its own `submit_job` call**, all of them before any `wait_for_jobs`. Each `submit_job`
-   answers at once with `request_id`, `status_url` and `response_url`: keep them per job. Only one call per job: a
-   job that answered is queued, even if it isn't finished.
+2. **Start each job with its own `run_model` call**, all of them before any `wait_for_jobs`. Each answers
+   `completed` with its result, or `processing` with `request_id`, `status_url` and `response_url`: keep them per job.
+   Only one call per job: a job that answered `processing` is running, even if it isn't finished.
 3. **Keys for a run of several jobs.** Every job of a run shares one stem: 8 random lowercase letters and digits,
    made once per run. Before the first paid call, `read` `media/run-keys.json`: when it holds `{"stem": "..."}` (a
    resumed run), use that stem; otherwise make one and `write` it there as `{"stem": "<stem>"}` before any paid call.
@@ -86,18 +86,19 @@ before reading any, then read them together. This is faster than one after anoth
    output, made from other inputs. That job is failed, named by its key. When later
    jobs depend on a choice the run made (which shots to remake), write that choice into the same file before those
    jobs, and a resumed run keeps it instead of choosing again.
-4. **Read them in one `wait_for_jobs` call**: `{"jobs": [...]}` with one item for every job you queued, `index` the
-   job's place in your plan (0, 1, 2 ...), and each job's `endpoint_id`, `request_id`, `status_url` and
-   `response_url` copied exactly from its own `submit_job` answer. Never type a handle from memory or work one out
+4. **Read the ones that answered `processing` in one `wait_for_jobs` call**: `{"jobs": [...]}` with one item for
+   every such job, `index` the job's place in your plan (0, 1, 2 ...; a job that completed in its `run_model` answer
+   leaves its index unused, and no other job takes it), and each job's `endpoint_id`, `request_id`, `status_url` and
+   `response_url` copied exactly from its own `run_model` answer. Never type a handle from memory or work one out
    from the pattern of the others: fal answers a list with one wrong handle with `lookup_error` and reads none of it.
-   A job re-sent after a refusal that was not sent is queued like the others and goes in the same first
-   `wait_for_jobs`. Match each answer to its job by `request_id`.
+   A job re-sent after a refusal that was not sent is sent like the others and, when it answers `processing`, goes in
+   the same first `wait_for_jobs`. Match each answer to its job by `request_id`.
 5. **Only the jobs still pending get read again**: after the `poll_after_seconds` the answer gives, call
    `wait_for_jobs` with a list of just those jobs, each with its original `index` and handles. Never re-read a job that
-   already has an outcome, and never submit a pending job again.
+   already has an outcome, and never call `run_model` again for a pending job.
 6. **A job that failed stays failed.** Note fal's words, don't resubmit it, and finish everything that doesn't need
    it. A step that needs it is skipped and said so.
-7. **A step that needs another's output waits for it**: submit it only once the job it uses has completed, with that
+7. **A step that needs another's output waits for it**: run it only once the job it uses has completed, with that
    job's output URL as its input.
 
 ## The upload and the two models of a photo shoot
@@ -132,8 +133,8 @@ Each model's input is fal's own schema (fal's OpenAPI, read 2026-11-23). Send ex
 - `prompt` (required, up to 2500 characters), `image_url` (required: the still's fal URL as its job answered),
   `duration` (a string, `"5"` or `"10"`), `negative_prompt` (default `blur, distort, and low quality`), `cfg_scale`
   (0 to 1, default 0.5). No aspect field: the clip takes the still's shape (a 3:2 still makes a 3:2 clip).
-- Answers `{"video": {"url", "content_type", "file_name", "file_size"}}`. It takes one to three minutes: expect
-  `pending` reads.
+- Answers `{"video": {"url", "content_type", "file_name", "file_size"}}`. It takes one to three minutes: expect a
+  `processing` answer and `pending` reads.
 - Describe motion only (camera and light); the still already holds the scene. Motion warps fine print: keep it slow,
   and say the product and its label stay as they are.
 

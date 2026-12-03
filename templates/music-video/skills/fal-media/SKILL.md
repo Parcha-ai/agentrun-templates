@@ -1,6 +1,6 @@
 ---
 name: fal-media
-description: Make the pieces of a music video with fal.ai through its MCP server (the `fal` server, tools named mcp:fal/<tool>). Covers checking prices, submit_job and following several jobs at once without paying twice, the run's key stem, saving each output into the run's files, the exact inputs and outputs of ElevenLabs audio isolation and speech-to-text, Nano Banana Pro text to image and Kling 3.0 Pro image to video, prompting stills and motion for a music video, and the errors fal returns. Use whenever the music video's lyrics, stills or clips are made.
+description: Make the pieces of a music video with fal.ai through its MCP server (the `fal` server, tools named mcp:fal/<tool>). Covers checking prices, run_model and its processing answer, following several jobs at once without paying twice, the run's key stem, saving each output into the run's files, the exact inputs and outputs of ElevenLabs audio isolation and speech-to-text, Nano Banana Pro text to image and Kling 3.0 Pro image to video, prompting stills and motion for a music video, and the errors fal returns. Use whenever the music video's lyrics, stills or clips are made.
 ---
 
 # Making a music video's pieces with fal
@@ -15,26 +15,29 @@ owner's fal account, so make each call count.
 |---|---|---|
 | `get_pricing` | the price of endpoints (`endpoint_ids: [...]`) | no |
 | `get_model_schema` | an endpoint's input and output fields, with defaults | no |
-| `submit_job` | queue one run and answer at once with `endpoint_id`, `request_id`, `status_url` and `response_url` | **yes** |
+| `run_model` | run one job and wait a short, bounded time; answers `completed` with its `result`, or `processing` with `endpoint_id`, `request_id`, `status_url` and `response_url` | **yes** |
 | `wait_for_jobs` | read 1 to 32 jobs by their handles, waiting up to 40 s; gives each job's outcome and any ready result; never submits or reruns | no |
 | `get_submission` | after a lost reply, look a `submission_key` up in fal's journal: the original job's handles, a rejection, `not_found` or `submission_unknown` | no |
 
-This template pins `submit_job` to four endpoints: `fal-ai/elevenlabs/audio-isolation`,
+This template pins `run_model` to four endpoints: `fal-ai/elevenlabs/audio-isolation`,
 `fal-ai/elevenlabs/speech-to-text`, `fal-ai/nano-banana-pro` and `fal-ai/kling-video/v3/pro/image-to-video`. Any other
-endpoint is refused before it is sent. There is no `run_model` and no `submit_jobs`: each job is its own `submit_job`.
+endpoint is refused before it is sent. There is no `submit_jobs`: each job is its own `run_model`.
 
 ## The one rule that saves money
 
-**A second `submit_job` is a second bill**, unless it carries the same `submission_key` and the exact same request:
+**A second `run_model` is a second bill**, unless it carries the same `submission_key` and the exact same request:
 that recovers the first job instead of billing again.
 
 - Each job has its own `submission_key` (the template's `mu-<stem>-<step>`), sent as its own argument beside
   `endpoint_id` and `input` (never inside `input`), and kept for every retry of that job. A new key is a new bill.
-- A job that answered is queued, even if it isn't finished: read it with `wait_for_jobs` and its original handles,
-  `{"jobs": [{"index": 0, "endpoint_id", "request_id", "status_url", "response_url"}]}`. Copy each handle exactly as fal
-  returned it, character for character: never build, shorten or extend a URL. While a job is pending, wait the
-  `poll_after_seconds` it gives before the next read. A completed job's result comes in the same answer; when a
-  grouped answer leaves a job's full result out (its byte limit), read that job alone with `read_mode: "result"`.
+- A job that answered `completed` has its output in that answer's `result` (`result.images[0].url`,
+  `result.video.url`, `result.audio.url`): nothing more to read.
+- A job that answered `processing` is running, even if it isn't finished: read it with `wait_for_jobs` and its
+  original handles, `{"jobs": [{"index": 0, "endpoint_id", "request_id", "status_url", "response_url"}]}`, and never
+  call `run_model` for it again. Copy each handle exactly as fal returned it, character for character: never build,
+  shorten or extend a URL. While a job is pending, wait the `poll_after_seconds` it gives before the next read. A
+  completed job's result comes in the same answer; when a grouped answer leaves a job's full result out (its byte
+  limit), read that job alone with `read_mode: "result"`.
 - After a timeout, a lost reply or an answer you can't read, call `get_submission` with the same key before anything
   else, and follow the handles it returns with `wait_for_jobs`. `not_found` or `submission_unknown` never authorizes a
   new paid generation: that step is failed.
@@ -47,16 +50,18 @@ that recovers the first job instead of billing again.
 1. **Price the whole plan first**, with one `get_pricing` call on every endpoint of the plan. The kit's script adds it
    up, and the answer says it before anything is paid. Over a ceiling the user set (`max_fal_usd`), no paid call at
    all; with none set, nothing is refused for price.
-2. **Queue each job with its own `submit_job` call**, all of a stage (every still, then every clip) before any
-   `wait_for_jobs`, with nothing else in between. Keep each job's handles.
-3. **Read them in one `wait_for_jobs` call**: one item per job, `index` the job's place in the stage (shot n at n − 1),
-   with each job's own handles. Match each answer to its job by `index` and `request_id`.
+2. **Start each job with its own `run_model` call**, all of a stage (every still, then every clip) before any
+   `wait_for_jobs`, with nothing else in between. Each answers `completed` with its result, or `processing` with its
+   handles: keep them per job.
+3. **Read the ones that answered `processing` in one `wait_for_jobs` call**: one item per job, `index` the job's place
+   in the stage (shot n at n − 1), with each job's own handles. Match each answer to its job by `index` and
+   `request_id`.
 4. **Only the jobs still pending get read again**, after the `poll_after_seconds` the answer gives, each with its
-   original `index` and handles. Never re-read a job that already has an outcome, and never submit a pending job
-   again. Stop after 10 minutes: what is still pending is failed (give its request id; it may still finish).
+   original `index` and handles. Never re-read a job that already has an outcome, and never call `run_model` again
+   for a pending job. Stop after 10 minutes: what is still pending is failed (give its request id; it may still finish).
 5. **A job that failed stays failed.** Note fal's words and finish everything that doesn't need it.
 6. **A job that needs another's output waits for it**: speech-to-text takes isolation's vocals URL; each clip takes
-   its still's URL. Submit it only once the job it uses has completed.
+   its still's URL. Run it only once the job it uses has completed.
 
 ## Save every output
 
@@ -68,7 +73,8 @@ it, and the kit's `place` checks every clip with ffprobe.
 ## The four models
 
 Each model's fields are fal's own schema (fal's OpenAPI, read 2026-11-23). Send exactly the inputs agent.md gives;
-read `get_model_schema` only if a call answers 422. Never send `sync_mode`.
+read `get_model_schema` only if a call answers 422. Never send `sync_mode`. What each model answers below is the job's
+`result`, in a `completed` answer or a `wait_for_jobs` read.
 
 ### `fal-ai/elevenlabs/audio-isolation`: the vocals of a song, $0.10 a minute of the input
 - `audio_url`: the song's public link. Answers `{"audio": {"url", "content_type", "file_name", "file_size"}}`: the
@@ -79,7 +85,7 @@ read `get_model_schema` only if a call answers 422. Never send `sync_mode`.
   `tag_audio_events: false` (one singer; sound events aren't lyrics). Leave `language_code` out: it is detected.
 - Answers `{"text", "language_code", "language_probability", "words": [{"text", "start", "end", "type", "speaker_id"}]}`,
   `type` one of `word`, `spacing`, `audio_event`, times in seconds of the input. An instrumental answers no words (or
-  only spacing): that is a correct answer, not a failure. Save the whole answer as fal gave it; the kit reads it.
+  only spacing): that is a correct answer, not a failure. Save that whole result as fal gave it; the kit reads it.
 
 ### `fal-ai/nano-banana-pro`: a still from words, $0.15 an image at 1K
 - `prompt` (required), `num_images` (1: each job is one image, which is what the price counts), `aspect_ratio` (the
@@ -98,8 +104,9 @@ read `get_model_schema` only if a call answers 422. Never send `sync_mode`.
   clip), `negative_prompt` (as agent.md gives it). The kit's `clips` command builds each clip's input (agent.md step 8):
   send it as printed. No aspect field: the clip takes the still's shape. Leave
   `multi_prompt`, `elements`, `end_image_url` and `cfg_scale` out.
-- Answers `{"video": {"url", "content_type", "file_name", "file_size"}}`. It takes one to four minutes: expect `pending`
-  reads. A clip can come back refused by its content checker: a definite answer, never sent again.
+- Answers `{"video": {"url", "content_type", "file_name", "file_size"}}`. It takes one to four minutes: expect
+  `processing`, then `pending` reads. A clip can come back refused by its content checker: a definite answer, never
+  sent again.
 
 ## Prompting
 

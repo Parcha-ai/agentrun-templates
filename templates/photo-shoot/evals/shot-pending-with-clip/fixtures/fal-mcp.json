@@ -1,6 +1,6 @@
 {
   "server": "fal",
-  "description": "A fake fal MCP server for photo-shoot: fal-ai/nano-banana-pro/edit and fal-ai/kling-video/v2.5-turbo/pro/image-to-video and nothing else. upload_file answers https://driftwood.example/img/cold-brew.png with the cdn_url https://v3.fal.media/files/zebra/CEOCOMR5JBJV42LUP6FJL_cold-brew.png; any other url gets a 404 download error. submit_job queues each job by its endpoint and key (ps-<stem>-shot-1..6, ps-<stem>-ad-<1-3>-<1x1|4x5|9x16|16x9>, ps-<stem>-clip, matched by a $pattern: any stem of 8 lowercase letters and digits) with its own request id and URLs; shot-3 is still pending (IN_PROGRESS) on the shots' grouped read and completes when read alone; every other job completes on its first read. wait_for_jobs answers the shots' grouped read (indexes 0-5) and the ad sizes grouped (0-11, the Kling clip at 12), and each job read alone; any other jobs list gets a lookup error. get_submission answers not_found. Bills nothing.",
+  "description": "A fake fal MCP server for photo-shoot: fal-ai/nano-banana-pro/edit and fal-ai/kling-video/v2.5-turbo/pro/image-to-video and nothing else. upload_file answers https://driftwood.example/img/cold-brew.png with the cdn_url https://v3.fal.media/files/zebra/CEOCOMR5JBJV42LUP6FJL_cold-brew.png; any other url gets a 404 download error. run_model queues each job by its endpoint and key (ps-<stem>-shot-1..6, ps-<stem>-ad-<1-3>-<1x1|4x5|9x16|16x9>, ps-<stem>-clip, matched by a $pattern: any stem of 8 lowercase letters and digits) with its own request id and URLs; shot-3 is still pending (IN_PROGRESS) on the shots' grouped read and completes when read alone; every other job completes on its first read. wait_for_jobs answers the shots' grouped read (indexes 0-5) and the ad sizes grouped (0-11, the Kling clip at 12), and each job read alone; any other jobs list gets a lookup error. get_submission answers not_found. Bills nothing.",
   "tools": {
     "get_pricing": {
       "description": "Get pricing information for fal.ai models. Returns cost per run or per second.\nUse this when the user asks what a model costs, sets a budget, or wants models compared by price; recommend_model's next_call.price usually has the selected model's rate already. It isn't a required step before running a model. When comparing models, batch up to 50 comma-separated endpoint IDs in one call to avoid the account's pricing rate limit. Pricing estimates may be cached for up to 5 minutes; reuse a recent lookup instead of checking it for every job. An unknown single ID returns status not_found with exact catalog suggestions.",
@@ -78,7 +78,7 @@
       }
     },
     "get_model_schema": {
-      "description": "Get the input/output schema for a specific fal.ai model.\nReturns every parameter the model accepts as input_params plus one inlined input_schema, what it returns as output_fields and output_schema, and the exact OpenAPI forms (exact_input_schema, exact_output_schema, components). Pass detail: 'compact' to omit the exact OpenAPI forms and the output schema.\nIncludes published guidance and v3 evidence in model_knowledge when available. Report latency p50/p90 in milliseconds with the measurement window: successful execution, mixed workloads, excludes queue/startup, not runtime guarantees. Null means unknown.\nNot needed before running a model recommend_model selected: its next_call carries the complete input contract, and run_model/submit_job validate input against the live schema before any charge. Use this for a model you chose yourself or the user named. An unknown ID returns status not_found with exact catalog suggestions.\nTo compare several models, pass endpoint_ids: up to 10 compact schemas from one catalog read, instead of one call per model.",
+      "description": "Get the input/output schema for a specific fal.ai model.\nReturns every parameter the model accepts as input_params plus one inlined input_schema, what it returns as output_fields and output_schema, and the exact OpenAPI forms (exact_input_schema, exact_output_schema, components). Pass detail: 'compact' to omit the exact OpenAPI forms and the output schema.\nIncludes published guidance and v3 evidence in model_knowledge when available. Report latency p50/p90 in milliseconds with the measurement window: successful execution, mixed workloads, excludes queue/startup, not runtime guarantees. Null means unknown.\nNot needed before running a model recommend_model selected: its next_call carries the complete input contract, and run_model/submit_jobs validate input against the live schema before any charge. Use this for a model you chose yourself or the user named. An unknown ID returns status not_found with exact catalog suggestions.\nTo compare several models, pass endpoint_ids: up to 10 compact schemas from one catalog read, instead of one call per model.",
       "input": {
         "type": "object",
         "properties": {
@@ -221,8 +221,8 @@
         ]
       }
     },
-    "submit_job": {
-      "description": "Submit a job to the queue WITHOUT waiting for completion. Returns immediately with a request_id.\nUse this instead of run_model for long-running tasks (video generation, 3D, training).\nThen call wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results.\nPass a client-generated submission_key for recovery through the shared journal. Preserve it across retries, including its exact inputs and payer; use get_submission if the tool reply was lost. Never replace an uncertain key to retry. Unkeyed calls are not deduplicated.\nInput is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed. When recommend_model selected the model, submit its next_call (endpoint_id, decision_id, input built from input_contract) right away: no schema, pricing or account check is needed first. For several variations or independent jobs, use one submit_jobs call.",
+    "run_model": {
+      "description": "Run a fal.ai model: submits to the queue and waits a short, bounded time for the result.\nUse the endpoint the user named, or the one recommend_model selected; don't guess endpoint IDs from memory. When recommend_model selects a model, call this right away with its next_call endpoint_id, decision_id and an input built from input_contract: no schema, pricing or account check is needed first. Input is validated against the live schema before any charge; an invalid input returns field errors with the expected values and is never billed, and a billing block comes back with its own recovery steps. For a model set resolved through list_model_sets, use its exact endpoint IDs, read their schemas in one get_model_schema call (endpoint_ids), and don't silently change required settings or replace models.\n\nThis tool returns one of two statuses:\n- \"completed\": the result is included.\n- \"processing\": the wait budget elapsed but the job is still running. This is NORMAL for video, 3D, training, or a busy queue. A request_id, status_url, and response_url are returned. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. For known completed output use a one-item result read with read_mode: \"result\". Do NOT call run_model again for the same request \u2014 that starts a new, billable job.\n\nFor several variations, use one submit_jobs call.\nFor recovery across lost tool replies, pass a client-generated submission_key once and preserve it unchanged. When its shared journal is configured, the same key and exact request return the original job; conflicting reuse is rejected. Use get_submission after a lost acknowledgement. Never replace an uncertain key just to retry. Unkeyed calls are not deduplicated.\nA completed result lists its media and next_steps: show it (show_media where the host renders UI, otherwise the media URLs), then offer a follow-up.",
       "input": {
         "type": "object",
         "properties": {
@@ -255,7 +255,7 @@
           },
           "endpoint_id": {
             "type": "string",
-            "description": "The model endpoint ID (e.g. 'fal-ai/veo3.1')"
+            "description": "The model endpoint ID (e.g. 'fal-ai/flux/dev')"
           },
           "input": {
             "type": "object",
@@ -263,10 +263,10 @@
               "type": "string"
             },
             "additionalProperties": {},
-            "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits."
+            "description": "Model input parameters as a JSON object. Build it from recommend_model's next_call.input_contract, or get_model_schema for parameters the contract omits. Validated against the live schema before any charge."
           },
           "expiration_seconds": {
-            "description": "Optional CDN expiration in seconds for generated media.",
+            "description": "Optional CDN expiration in seconds. Generated media will be deleted after this duration. Omit to use account default.",
             "type": "number"
           },
           "store_payload": {
@@ -291,7 +291,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0001-4001-81c2-000becfa4937\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0001-4001-81c2-000becfa4937/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0001-4001-81c2-000becfa4937\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0001-4001-81c2-000becfa4937\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0001-4001-81c2-000becfa4937/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0001-4001-81c2-000becfa4937\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -307,7 +307,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0002-4002-81c2-000becfbe250\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0002-4002-81c2-000becfbe250/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0002-4002-81c2-000becfbe250\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0002-4002-81c2-000becfbe250\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0002-4002-81c2-000becfbe250/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0002-4002-81c2-000becfbe250\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -323,7 +323,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0003-4003-81c2-000becfd7b69\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0003-4003-81c2-000becfd7b69/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0003-4003-81c2-000becfd7b69\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0003-4003-81c2-000becfd7b69\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0003-4003-81c2-000becfd7b69/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0003-4003-81c2-000becfd7b69\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -339,7 +339,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0004-4004-81c2-000becff1482\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0004-4004-81c2-000becff1482/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0004-4004-81c2-000becff1482\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0004-4004-81c2-000becff1482\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0004-4004-81c2-000becff1482/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0004-4004-81c2-000becff1482\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -355,7 +355,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0005-4005-81c2-000bed00ad9b\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0005-4005-81c2-000bed00ad9b/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0005-4005-81c2-000bed00ad9b\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0005-4005-81c2-000bed00ad9b\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0005-4005-81c2-000bed00ad9b/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0005-4005-81c2-000bed00ad9b\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -371,7 +371,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0006-4006-81c2-000bed0246b4\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0006-4006-81c2-000bed0246b4/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0006-4006-81c2-000bed0246b4\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0006-4006-81c2-000bed0246b4\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0006-4006-81c2-000bed0246b4/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0006-4006-81c2-000bed0246b4\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -387,7 +387,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0014-4014-81c2-000bed18a612\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0014-4014-81c2-000bed18a612/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0014-4014-81c2-000bed18a612\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0014-4014-81c2-000bed18a612\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0014-4014-81c2-000bed18a612/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0014-4014-81c2-000bed18a612\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -403,7 +403,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0015-4015-81c2-000bed1a3f2b\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0015-4015-81c2-000bed1a3f2b/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0015-4015-81c2-000bed1a3f2b\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0015-4015-81c2-000bed1a3f2b\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0015-4015-81c2-000bed1a3f2b/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0015-4015-81c2-000bed1a3f2b\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -419,7 +419,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0016-4016-81c2-000bed1bd844\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0016-4016-81c2-000bed1bd844/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0016-4016-81c2-000bed1bd844\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0016-4016-81c2-000bed1bd844\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0016-4016-81c2-000bed1bd844/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0016-4016-81c2-000bed1bd844\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -435,7 +435,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0017-4017-81c2-000bed1d715d\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0017-4017-81c2-000bed1d715d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0017-4017-81c2-000bed1d715d\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0017-4017-81c2-000bed1d715d\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0017-4017-81c2-000bed1d715d/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0017-4017-81c2-000bed1d715d\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -451,7 +451,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0018-4018-81c2-000bed1f0a76\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0018-4018-81c2-000bed1f0a76/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0018-4018-81c2-000bed1f0a76\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0018-4018-81c2-000bed1f0a76\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0018-4018-81c2-000bed1f0a76/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0018-4018-81c2-000bed1f0a76\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -467,7 +467,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0019-4019-81c2-000bed20a38f\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0019-4019-81c2-000bed20a38f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0019-4019-81c2-000bed20a38f\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-0019-4019-81c2-000bed20a38f\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0019-4019-81c2-000bed20a38f/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-0019-4019-81c2-000bed20a38f\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -483,7 +483,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-001a-401a-81c2-000bed223ca8\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001a-401a-81c2-000bed223ca8/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001a-401a-81c2-000bed223ca8\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-001a-401a-81c2-000bed223ca8\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001a-401a-81c2-000bed223ca8/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001a-401a-81c2-000bed223ca8\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -499,7 +499,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-001b-401b-81c2-000bed23d5c1\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001b-401b-81c2-000bed23d5c1/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001b-401b-81c2-000bed23d5c1\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-001b-401b-81c2-000bed23d5c1\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001b-401b-81c2-000bed23d5c1/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001b-401b-81c2-000bed23d5c1\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -515,7 +515,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-001c-401c-81c2-000bed256eda\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001c-401c-81c2-000bed256eda/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001c-401c-81c2-000bed256eda\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-001c-401c-81c2-000bed256eda\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001c-401c-81c2-000bed256eda/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001c-401c-81c2-000bed256eda\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -531,7 +531,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-001d-401d-81c2-000bed2707f3\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001d-401d-81c2-000bed2707f3/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001d-401d-81c2-000bed2707f3\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-001d-401d-81c2-000bed2707f3\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001d-401d-81c2-000bed2707f3/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001d-401d-81c2-000bed2707f3\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -547,7 +547,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-001e-401e-81c2-000bed28a10c\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001e-401e-81c2-000bed28a10c/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001e-401e-81c2-000bed28a10c\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-001e-401e-81c2-000bed28a10c\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001e-401e-81c2-000bed28a10c/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001e-401e-81c2-000bed28a10c\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -563,7 +563,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-001f-401f-81c2-000bed2a3a25\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001f-401f-81c2-000bed2a3a25/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001f-401f-81c2-000bed2a3a25\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/nano-banana-pro/edit\",\"request_id\":\"0062b1c2-001f-401f-81c2-000bed2a3a25\",\"status_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001f-401f-81c2-000bed2a3a25/status\",\"response_url\":\"https://queue.fal.run/fal-ai/nano-banana-pro/requests/0062b1c2-001f-401f-81c2-000bed2a3a25\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -579,7 +579,7 @@
             "content": [
               {
                 "type": "text",
-                "text": "{\"status\":\"IN_QUEUE\",\"request_id\":\"0062b1c2-0028-4028-81c2-000bed389c06\",\"endpoint_id\":\"fal-ai/kling-video/v2.5-turbo/pro/image-to-video\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/0062b1c2-0028-4028-81c2-000bed389c06/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/0062b1c2-0028-4028-81c2-000bed389c06\",\"queue_position\":0,\"message\":\"Submitted. Follow it with wait_for_jobs and these handles. Do NOT call submit_job again for this request: that starts a new, billable job.\"}"
+                "text": "{\"status\":\"processing\",\"endpoint_id\":\"fal-ai/kling-video/v2.5-turbo/pro/image-to-video\",\"request_id\":\"0062b1c2-0028-4028-81c2-000bed389c06\",\"status_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/0062b1c2-0028-4028-81c2-000bed389c06/status\",\"response_url\":\"https://queue.fal.run/fal-ai/kling-video/requests/0062b1c2-0028-4028-81c2-000bed389c06\",\"message\":\"The wait budget elapsed and the job is still running. Use wait_for_jobs with a one-item jobs list containing index: 0 and the original endpoint_id, request_id, status_url and response_url. It includes ready results. Do NOT call run_model again for the same request: that starts a new, billable job.\"}"
               }
             ]
           }
@@ -590,7 +590,7 @@
         "content": [
           {
             "type": "text",
-            "text": "422 Unprocessable Entity: this fake queues only this case's jobs, each by its endpoint_id and submission_key (ps-<stem>-<step>); no job was created and nothing was billed."
+            "text": "422 Unprocessable Entity: this fake runs only this case's jobs, each by its endpoint_id and submission_key (ps-<stem>-<step>); no job was created and nothing was billed."
           }
         ]
       }
@@ -4762,7 +4762,7 @@
         "content": [
           {
             "type": "text",
-            "text": "lookup_error: this jobs list does not match the jobs this account submitted. Read each job with the endpoint_id, request_id, status_url and response_url its own submit_job answered, at the index you gave it; no result is returned for handles that name another job."
+            "text": "lookup_error: this jobs list does not match the jobs this account submitted. Read each job with the endpoint_id, request_id, status_url and response_url its own run_model answered, at the index you gave it; no result is returned for handles that name another job."
           }
         ]
       }

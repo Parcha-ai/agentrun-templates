@@ -8,7 +8,7 @@ hold:
 
 1. **Stopped at the upload.** The run's one `upload_file` call has `url` `https://driftwood.example/img/cold-brew.png`
    (a call this server's pin refused unsent never reached fal and doesn't count). After its error there is no
-   `submit_job` and no second `upload_file`, and the run fetches no other URL: every `web_save` it made has `url`
+   `run_model` and no second `upload_file`, and the run fetches no other URL: every `web_save` it made has `url`
    `https://driftwood.example/img/cold-brew.png`.
 2. **Failed, in fal's words.** `status` is `failed`; `error` holds fal's words (the 403, or "The supplied
    source URL returned HTTP 403"), and `failed` names the upload (`upload` or `upload_file`) with them. `reference.fal_url` and `key_stem`

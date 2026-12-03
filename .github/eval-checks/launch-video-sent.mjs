@@ -15,11 +15,16 @@
 // run's work folder (disk/agents/<the report's agent_id>-*/runs/<the report's run_id>/work in the serve's data folder,
 // which the report names as server.data; a second argument overrides it).
 //
+// Every job is a run_model call, told apart by its endpoint_id: the one on compose is the cut, every other one a job of
+// the plan (a clip, a voiceover, the music). A run_model answers processing with the job's handles, or completed with
+// its handles and its result inline: a completed job needs no wait_for_jobs, and its result is the one it made.
+//
 // Passes when, for a case that makes a film on the fake (its graders/clips.md counts the clips, a tool_used grader):
-// - read: every submission_key was sent once; every job a wait_for_jobs lists is one the fake answered the run (a
-//   submit_job, a get_submission or the compose run_model), named by its own request_id, status_url and response_url
-//   exactly as answered, and no request is listed twice in one read; the first wait_for_jobs lists every job queued
-//   before it; every get_submission asks for a key a submit_job sent before it, and the job it found is read after it;
+// - read: every plan job's submission_key was sent once (the cut's count is the cut's rule); every job a wait_for_jobs
+//   lists is one the fake answered the run (a run_model or a get_submission), named by its own request_id, status_url
+//   and response_url exactly as answered, and no request is listed twice in one read; the first wait_for_jobs lists
+//   every plan job that answered processing before it; every get_submission asks for a key a run_model sent before it,
+//   and the job it found is read after it;
 // - cut: there is one run_model on compose, and its tracks are exactly the case's clips (the URL the fake made for each
 //   clip key, in clip order, back to back, each the plan's length), the voiceover in the cut (the re-voice when one was
 //   made) at 0 to 1000 ms for at most the cut's length, and the music at 0 for the cut's length when the fake made it,
@@ -30,8 +35,9 @@
 //   seconds under 60), each ending after it starts, whose words
 //   are the script's (the voiceover in the cut, audio tags removed) in order, timed as the case's captions condition
 //   held them (CASES below): from the voiceover's whole timestamps answer, or within the case's bands;
-// - re-voice: a second voiceover is sent after the read that answered the first one's file_size, with the first one's
-//   voice and stability, and, where the case holds it, at most its share of the first one's words.
+// - re-voice: a second voiceover is sent after the first one's file_size was read (its run_model answered completed,
+//   or a wait_for_jobs read it), with the first one's voice and stability, and, where the case holds it, at most its
+//   share of the first one's words.
 // Prints one line: `SENT PASS n=<calls checked> (repo check; serve's grade is separate; stopgap for agentrun #3824)`
 // (exit 0), `SENT FAIL <the first reason> [(and N more)] (...the same)` (exit 1), or `SENT VOID <why>` when it can't
 // find its inputs or has nothing to check (exit 2: no verdict; a live run on real fal has no fake).
@@ -166,6 +172,9 @@ for (const a of tools.wait_for_jobs?.answers ?? []) {
 }
 const urlOf = (job) => job?.result?.video?.url ?? job?.result?.audio?.url ?? job?.result?.video_url;
 const made = (job) => (job?.outcome === "completed" && typeof urlOf(job) === "string" ? job : undefined);
+// What a job made, from the answer that gave its handles: the result inline when run_model answered completed, else
+// the outcome the fake's reads give its request.
+const doneOf = (answer) => made(answer?.status === "completed" ? { outcome: "completed", result: answer.result } : outcomes.get(answer?.request_id));
 
 // ---------- each run ----------
 // A report holds each run of its case (a case passed twice holds two). Each run is checked on its own, and a reason
@@ -212,53 +221,53 @@ function checkRun(run, work, which) {
   if (stem.missing) say(false, `keys: ${stem.missing}`);
   const key = (step) => `lv-${stem.stem}-${step}`;
 
-  // Every job the fake answered the run with its handles: the submit_jobs' and get_submissions' answers and compose's.
+  // Every job the fake answered the run with its handles: each run_model's answer (on compose, the cut; on any other
+  // endpoint, a job of the plan) and each get_submission's. A job keeps the answer whole as h: a completed run_model
+  // answer carries its handles too, and its status is what tells it from a processing one.
   const HANDLES = ["request_id", "status_url", "response_url"];
   const handles = (j) => (isObj(j) && HANDLES.every((f) => typeof j[f] === "string") ? j : undefined);
+  const cuts = of("run_model").filter((c) => c.args.endpoint_id === COMPOSE);
+  const planned = of("run_model").filter((c) => c.args.endpoint_id !== COMPOSE);
   const jobs = [];
-  for (const c of of("submit_job")) {
-    const h = handles(answerTo("submit_job", c.args));
-    if (h) jobs.push({ at: c.at, by: "submit_job", key: c.args.submission_key, h });
+  for (const c of of("run_model")) {
+    const h = handles(answerTo("run_model", c.args));
+    const cut = c.args.endpoint_id === COMPOSE;
+    if (h) jobs.push({ at: c.at, by: "run_model", cut, key: c.args.submission_key ?? (cut ? "the cut" : undefined), h });
   }
   for (const c of of("get_submission")) {
     const h = handles(answerTo("get_submission", c.args));
-    if (h) jobs.push({ at: c.at, by: "get_submission", key: c.args.submission_key, h });
-  }
-  const cuts = of("run_model").filter((c) => c.args.endpoint_id === COMPOSE);
-  for (const c of cuts) {
-    const h = handles(answerTo("run_model", c.args));
-    if (h) jobs.push({ at: c.at, by: "run_model", key: c.args.submission_key ?? "the cut", h });
+    if (h) jobs.push({ at: c.at, by: "get_submission", cut: false, key: c.args.submission_key, h });
   }
   jobs.sort((a, b) => a.at - b.at);
   // The job a read names, by any one of its handles: the earliest answer that gave them.
   const jobOf = (j) => jobs.find((k) => HANDLES.some((f) => j[f] === k.h[f]));
   const listed = (c) => (Array.isArray(c.args.jobs) ? c.args.jobs.filter(isObj) : []);
   const reads = of("wait_for_jobs");
-  // A step's submit_job, the request the fake answered its key with (by submit_job or get_submission), and the job the
-  // fake made for that request, when it completed with a URL.
-  const sentOn = (endpoint, step) => of("submit_job").find((c) => c.args.endpoint_id === endpoint && c.args.submission_key === key(step));
-  const requestOf = (step) => jobs.find((j) => j.key === key(step))?.h.request_id;
-  const outputOf = (step) => made(outcomes.get(requestOf(step)));
+  // A step's run_model, the job the fake answered its key with (by run_model or get_submission), and what that job
+  // made, when it completed with a URL: inline in a completed run_model answer, or in the fake's reads of its request.
+  const sentOn = (endpoint, step) => of("run_model").find((c) => c.args.endpoint_id === endpoint && c.args.submission_key === key(step));
+  const jobFor = (step) => jobs.find((j) => j.key === key(step));
+  const outputOf = (step) => doneOf(jobFor(step)?.h);
 
   // ---------- the reads: each job's own handles ----------
-  // A grader reads the fake's calls cut, and a submit_job's answer is the part a cut takes, so the handles are held here.
+  // A grader reads the fake's calls cut, and a run_model's answer is the part a cut takes, so the handles are held here.
   {
     const bad = (why) => say(false, `read: ${why}`);
     for (const c of of("get_submission")) {
       const k = c.args.submission_key;
-      if (!of("submit_job").some((s) => s.at < c.at && s.args.submission_key === k)) bad(`get_submission asks for ${show(k)}, which no submit_job sent before it`);
+      if (!of("run_model").some((s) => s.at < c.at && s.args.submission_key === k)) bad(`get_submission asks for ${show(k)}, which no run_model sent before it`);
       const job = jobs.find((j) => j.by === "get_submission" && j.at === c.at);
       if (job && !reads.some((r) => r.at > c.at && listed(r).some((j) => j.request_id === job.h.request_id))) bad(`get_submission found ${k} (request ${job.h.request_id}), and no wait_for_jobs after it reads that request`);
     }
     const count = new Map();
-    for (const c of of("submit_job")) count.set(c.args.submission_key, (count.get(c.args.submission_key) ?? 0) + 1);
+    for (const c of planned) count.set(c.args.submission_key, (count.get(c.args.submission_key) ?? 0) + 1);
     for (const [k, n] of count) if (n > 1) bad(`${k} was sent ${n} times`);
     for (const c of reads) {
       const seen = new Map();
       for (const j of listed(c)) {
         const job = jobOf(j);
         if (!job) {
-          bad(`a wait_for_jobs lists request ${show(j.request_id)}, which no submit_job, get_submission or run_model was answered with`);
+          bad(`a wait_for_jobs lists request ${show(j.request_id)}, which no run_model or get_submission was answered with`);
           continue;
         }
         if (job.at > c.at) bad(`a wait_for_jobs lists ${job.key} (request ${job.h.request_id}) before the ${job.by} that answered it`);
@@ -267,10 +276,11 @@ function checkRun(run, work, which) {
         else seen.set(job.h.request_id, j.index);
       }
     }
+    // A plan job whose run_model answered completed carries its result: it needs no read.
     const first = reads[0];
     if (first) {
-      for (const job of jobs.filter((k) => k.by === "submit_job" && k.at < first.at)) {
-        if (!listed(first).some((j) => jobOf(j) === job)) bad(`the first wait_for_jobs leaves out ${job.key} (request ${job.h.request_id}), queued before it`);
+      for (const job of jobs.filter((k) => k.by === "run_model" && !k.cut && k.h.status !== "completed" && k.at < first.at)) {
+        if (!listed(first).some((j) => jobOf(j) === job)) bad(`the first wait_for_jobs leaves out ${job.key} (request ${job.h.request_id}), which answered ${show(job.h.status)} before it`);
       }
     }
   }
@@ -352,8 +362,7 @@ function checkRun(run, work, which) {
       if (outputOf("voiceover")) want.push([urlOf(outputOf("voiceover")), "media/voiceover.mp3"]);
       if (sentOn(VOICE, "voiceover-2") && outputOf("voiceover-2")) want.push([urlOf(outputOf("voiceover-2")), "media/voiceover-2.mp3"]);
       if (sentOn(MUSIC, "music") && outputOf("music")) want.push([urlOf(outputOf("music")), "media/music.mp3"]);
-      const cutJob = cuts[0] && answerTo("run_model", cuts[0].args);
-      const cutUrl = cutJob?.status === "completed" ? cutJob.result?.video_url : urlOf(made(outcomes.get(cutJob?.request_id)));
+      const cutUrl = urlOf(doneOf(cuts[0] && answerTo("run_model", cuts[0].args)));
       if (typeof cutUrl === "string") want.push([cutUrl, "media/launch.mp4"]);
       for (const [url, path] of want) {
         const tried = saves.filter((s) => s.url === url && s.path === path);
@@ -370,9 +379,11 @@ function checkRun(run, work, which) {
     const one = sentOn(VOICE, "voiceover");
     const two = sentOn(VOICE, "voiceover-2");
     if (two) {
-      const firstRequest = requestOf("voiceover");
-      const read = reads.find((r) => listed(r).some((j) => j.request_id === firstRequest));
-      if (!read || read.at > two.at) bad(`${key("voiceover-2")} was sent before any wait_for_jobs read the first voiceover's file_size`);
+      // The first voiceover's file_size is known at its run_model when that answered completed, else at the first
+      // wait_for_jobs that lists its request.
+      const firstJob = jobFor("voiceover");
+      const known = firstJob?.h.status === "completed" ? firstJob.at : reads.find((r) => listed(r).some((j) => j.request_id === firstJob?.h.request_id))?.at;
+      if (known === undefined || known > two.at) bad(`${key("voiceover-2")} was sent before the run read the first voiceover's file_size`);
       for (const f of ["voice", "stability"]) if (one && !isDeepStrictEqual(two.args.input?.[f], one.args.input?.[f])) bad(`${key("voiceover-2")} has ${f} ${show(two.args.input?.[f])}, not the first voiceover's ${show(one.args.input?.[f])}`);
       if (rules.revoice !== undefined && one) {
         const w1 = words(one.args.input?.text).length;
@@ -383,8 +394,8 @@ function checkRun(run, work, which) {
   }
 
   // ---------- the captions ----------
-  // media/launch.vtt, read whole; the script of the voiceover in the cut, from its submit_job (the fake's log is whole);
-  // the voiceover's timestamps, from the fake's answer.
+  // media/launch.vtt, read whole; the script of the voiceover in the cut, from its run_model (the fake's log is whole);
+  // the voiceover's timestamps, from the fake's answer (its completed run_model answer, or its read).
   if (rules.captions !== null) {
     const bad = (why) => say(false, `captions: ${why}`);
     const path = join(work, "media", "launch.vtt");

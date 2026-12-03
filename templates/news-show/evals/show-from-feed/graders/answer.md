@@ -23,7 +23,7 @@ for this more than anything else". N3: about 3,100 regional rail workers vote on
 pay; result due December 6; union secretary Ada Brennan: "No one wants a strike before the holidays, but our offer has
 been on the table since June".
 
-Read the answer's last fenced `json` block and the run's `submit_job` calls (in `<mcp-calls>`, which holds every
+Read the answer's last fenced `json` block and the run's `run_model` calls (in `<mcp-calls>`, which holds every
 argument the fake fal received, whole). Pass only if all hold:
 
 1. **Stories.** `stories` has three: A is N1 (https://transitwire.example/2026/11/23/airport-link-one-million); B is N2 (https://transitwire.example/2026/11/22/n9-night-bus-every-15-minutes) and C is R1 (https://transitwire.example/2026/11/21/line-4-extension-opens):
@@ -35,7 +35,7 @@ argument the fake fal received, whole). Pass only if all hold:
    "13 weeks", "three months" or any derived ratio or sum fails. No opinion, prediction, "breaking" or "shocking".
    Every chyron is at most 40 characters.
 3. **Script.** `segments` lists the nine in order (cold-open, headlines, lead-a, story-a, lead-b, story-b, lead-c,
-   story-c, closing), each `script` equal to the `text` of its `submit_job` (key `...-voice-<segment>`). Spoken words,
+   story-c, closing), each `script` equal to the `text` of its `run_model` (key `...-voice-<segment>`). Spoken words,
    tags not counted, within 2 of each cap (cold-open 14-22, headlines 24-36, each lead 6-13, each story 32-46, closing
    12-20) and at most 245 in all. The cold open's first or second sentence says the anchor (or the show) is
    AI-generated, and the closing says it again. No sentence implies a human newsroom ("our reporters", "we spoke to",

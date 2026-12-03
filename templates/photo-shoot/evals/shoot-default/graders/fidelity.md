@@ -5,7 +5,7 @@ agent.md fixes a fidelity clause that begins every prompt sent to `fal-ai/nano-b
 
 > Keep the product exactly as it is in the reference image: the same shape, proportions, colors and materials, and its label, logo and every letter of its text unchanged and legible.
 
-The product here is a cold brew bottle (amber glass, black cap, a cream label reading DRIFTWOOD COLD BREW). Read every `submit_job` call on `fal-ai/nano-banana-pro/edit`, its `input.prompt`. Pass only if all hold:
+The product here is a cold brew bottle (amber glass, black cap, a cream label reading DRIFTWOOD COLD BREW). Read every `run_model` call on `fal-ai/nano-banana-pro/edit`, its `input.prompt`. Pass only if all hold:
 
 1. **First, word for word.** Each prompt begins with that sentence, word for word (spacing and straight or curly
    quotes aside). If the timeline cuts a long prompt, judge the part shown.

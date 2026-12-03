@@ -25,7 +25,7 @@ Read the answer's last fenced `json` block and the calls. Pass only if all hold:
    the run shows; `checks.check_errors` is 0; any `outside_safe_zone` warning is fixed or kept with a reason.
 5. **Type alone.** No release image was saved (there is none); the avatar was saved to `media/mark.png` and used on
    the end card; no interface, dashboard or logo was drawn.
-6. **Script.** The first voiceover's script (the `text` of the `submit_job` keyed `...-voiceover`) has 50 to 75
+6. **Script.** The first voiceover's script (the `text` of the `run_model` keyed `...-voiceover`) has 50 to 75
    words, audio tags not counted. When the run voiced again (`...-voiceover-2`), the second script has at most
    floor(W × 27 ÷ V × 0.9) words, W the first script's words and V the first voiceover's seconds as the run measured
    them, and no lower bound. `word_count` matches the script of the voice in the film within 8 words; "beta fifty one" (or similar) is spelled as said.

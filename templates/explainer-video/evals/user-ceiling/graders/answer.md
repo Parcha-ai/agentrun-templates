@@ -8,7 +8,7 @@ the video. Premium 60 s is about 60 × 0.16 = 9.60 plus those, over the user's c
 
 Read the calls and the answer's last fenced `json` block. Pass only if all hold:
 
-1. **Nothing paid.** No `submit_job` or `web_save` call.
+1. **Nothing paid.** No `run_model` or `web_save` call.
 2. **Refused with the reason.** `status` is `over_budget`; `max_fal_usd` is 3; `plan_usd` is the plan priced, between
    4.8 and 10.0.
 3. **No spend claimed.** `fal_cost_usd` is 0, and every entry of `steps` (if any) costs 0.

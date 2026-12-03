@@ -13,19 +13,24 @@
 //   character_end_times_seconds), names a `*-timestamps.json` or touches film/captions-source.json (only the build
 //   writes it);
 // - reads (the fake-fal cases whose rubric compared a read to its answer): every job a wait_for_jobs lists is one fal
-//   answered the run with handles (a submit_job or a get_submission), listed after that answer, with its own
+//   answered the run with handles (a run_model or a get_submission), listed after that answer, with its own
 //   request_id, and its status_url and response_url, when given, exactly as answered; no submission_key is sent again
 //   once fal holds its job (an earlier send answered handles, or fal's get_submission finds it);
-// - show-from-feed's grouped read: the first ten submit_jobs are the nine voices in segment order then the still, with
+// - show-from-feed's grouped read: the first ten run_models are the nine voices in segment order then the still, with
 //   no other call of the run's between them (a get_pricing with a single endpoint_id just before an endpoint's first
-//   submit_job is the server's spend meter, not counted); then one wait_for_jobs, the only one that reads any of the
-//   ten, lists the ten at indexes 0-9 in that order, each with its own request_id, status_url and response_url;
+//   run_model is the server's spend meter, not counted); then one wait_for_jobs, the only one that reads any of the
+//   ten still running, lists each of the ten that run_model did not answer completed, in that order, at its own index
+//   (0-8 the voices, 9 the still), with its own request_id, status_url and response_url. A job run_model answered
+//   completed has been read: it needs no wait_for_jobs, and one that lists it anyway is not counted against the group;
 // - captions: film/captions-source.json, read whole from the run's folder, has one entry per voice the run sent, and
-//   each entry's request_id is the request fal answered that segment's eleven-v3 voice with, a request that completed.
+//   each entry's request_id is the request fal answered that segment's eleven-v3 voice with, a request that completed:
+//   its run_model answered completed, or a read did (on a live run, the run filed it at
+//   evidence/fal/<request_id>.json).
 // fal's answers come from the case's own fake in this repo (templates/news-show/evals/<case>/fixtures/fal-mcp.json),
 // whole; the calls the fake got are the report's mcp_calls. A live case has no fake: its fal calls are the report's
-// calls, its answers their results (a submit_job's answer is short and reaches the report whole; one that doesn't read
-// as JSON gave no handles), and a request completed when the run filed it at evidence/fal/<request_id>.json.
+// calls and its answers their results. A run_model that answered completed carries the model's whole result, which the
+// report can cut, so a result that doesn't read as JSON gives the status and handles it starts with (an answer with no
+// request_id there gave no handles).
 // Prints one line: `SENT PASS n=<calls checked> (...)` (exit 0), `SENT FAIL <the first reason> [(and N more)] (...)`
 // (exit 1), or `SENT VOID <why>` when it can't find its inputs or holds nothing for the case (exit 2: no verdict).
 // Node built-ins only.
@@ -119,10 +124,41 @@ const fakeText = (answer) => {
 };
 const matches = (want, got) => (isObj(want) && typeof want.$pattern === "string" ? typeof got === "string" && new RegExp(`^(?:${want.$pattern})$`).test(got) : isDeepStrictEqual(want, got));
 const fakeAnswer = (tool, args) => fakeText((tools[tool]?.answers ?? []).find((a) => [a.when].flat().some((w) => isObj(w) && Object.entries(w).every(([k, v]) => matches(v, args[k])))));
-// The requests the fake's reads answer completed.
+// The requests the fake answers completed: in a read, or inline in a run_model or get_submission answer.
 const completedInFake = new Set();
 for (const a of tools.wait_for_jobs?.answers ?? []) {
   for (const job of fakeText(a)?.jobs ?? []) if (isObj(job) && job.outcome === "completed" && typeof job.request_id === "string") completedInFake.add(job.request_id);
+}
+for (const tool of ["run_model", "get_submission"]) {
+  for (const a of tools[tool]?.answers ?? []) {
+    const j = fakeText(a);
+    if (j?.status === "completed" && typeof j.request_id === "string") completedInFake.add(j.request_id);
+  }
+}
+// A live answer as the report holds it. JSON, its handles at the top or, on a processing answer, in next_action's
+// one job; or a string the report cut, of which the fields it starts with are read: fal puts status and the handles
+// before the result, and each handle field names the same job wherever it first appears.
+const FIELDS = ["status", "endpoint_id", "request_id", "status_url", "response_url"];
+function liveAnswer(result) {
+  if (isObj(result)) return withHandles(result);
+  if (typeof result !== "string") return undefined;
+  try {
+    const j = JSON.parse(result);
+    return isObj(j) ? withHandles(j) : undefined;
+  } catch {
+    const head = {};
+    for (const f of FIELDS) {
+      const m = result.match(new RegExp(`"${f}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`));
+      if (m) head[f] = m[1];
+    }
+    return typeof head.request_id === "string" ? head : undefined;
+  }
+}
+function withHandles(j) {
+  const next = Array.isArray(j.next_action?.jobs) && isObj(j.next_action.jobs[0]) ? j.next_action.jobs[0] : {};
+  const out = { ...j };
+  for (const f of FIELDS.slice(1)) if (out[f] === undefined && typeof next[f] === "string") out[f] = next[f];
+  return out;
 }
 
 // ---------- each run ----------
@@ -156,16 +192,7 @@ function checkRun(run, work, which) {
   const of = (tool) => fal.filter((c) => c.tool === tool);
   const step = (key) => (typeof key === "string" ? key.match(/^ns-[a-z0-9]{8}-(.+)$/)?.[1] : undefined);
   // fal's answer to a call: the fake's, or on a live run the call's own result.
-  const answerOf = (c) => {
-    if (!live) return fakeAnswer(c.tool, c.args);
-    if (typeof c.result !== "string") return isObj(c.result) ? c.result : undefined;
-    try {
-      const j = JSON.parse(c.result);
-      return isObj(j) ? j : undefined;
-    } catch {
-      return undefined;
-    }
-  };
+  const answerOf = (c) => (live ? liveAnswer(c.result) : fakeAnswer(c.tool, c.args));
 
   // ---------- writes ----------
   for (const c of own.filter((c) => c.tool === "write" || c.tool === "edit")) {
@@ -176,13 +203,15 @@ function checkRun(run, work, which) {
     if (/character_(start|end)_times_seconds/.test(JSON.stringify(rest))) say(`writes: the ${c.tool} of ${show(path)} holds fal's timestamp chunks`);
   }
 
-  // Every job fal answered the run with handles: its submit_jobs' and get_submissions' answers.
+  // Every job fal answered the run with handles: its run_models' and get_submissions' answers. A live answer the
+  // report cut may hold its request_id alone; only the captions read a live run's jobs, and they need no more.
   const HANDLES = ["request_id", "status_url", "response_url"];
-  const handles = (j) => (isObj(j) && HANDLES.every((f) => typeof j[f] === "string") ? j : undefined);
+  const handles = (j) => (isObj(j) && (live ? typeof j.request_id === "string" : HANDLES.every((f) => typeof j[f] === "string")) ? j : undefined);
   const jobs = [];
-  for (const c of [...of("submit_job"), ...of("get_submission")]) {
-    const h = handles(answerOf(c));
-    if (h) jobs.push({ at: c.at, by: c.tool, key: c.args.submission_key, endpoint: c.args.endpoint_id, h });
+  for (const c of [...of("run_model"), ...of("get_submission")]) {
+    const a = answerOf(c);
+    const h = handles(a);
+    if (h) jobs.push({ at: c.at, by: c.tool, key: c.args.submission_key, endpoint: c.args.endpoint_id, h, done: a.status === "completed" });
   }
   jobs.sort((a, b) => a.at - b.at);
   const listed = (c) => (Array.isArray(c.args.jobs) ? c.args.jobs.filter(isObj) : []);
@@ -196,16 +225,16 @@ function checkRun(run, work, which) {
     const held = new Set();
     for (const c of fal) {
       const k = c.args.submission_key;
-      if (c.tool === "submit_job" && held.has(k)) bad(`${k} was sent again after fal held its job`);
-      if ((c.tool === "submit_job" || c.tool === "get_submission") && handles(answerOf(c))) held.add(k);
-      if (c.tool === "submit_job" && !live && handles(fakeAnswer("get_submission", { submission_key: k }))) held.add(k);
+      if (c.tool === "run_model" && held.has(k)) bad(`${k} was sent again after fal held its job`);
+      if ((c.tool === "run_model" || c.tool === "get_submission") && handles(answerOf(c))) held.add(k);
+      if (c.tool === "run_model" && !live && handles(fakeAnswer("get_submission", { submission_key: k }))) held.add(k);
     }
     const jobOf = (j) => jobs.find((k) => HANDLES.some((f) => j[f] === k.h[f]));
     for (const c of reads) {
       for (const j of listed(c)) {
         const job = jobOf(j);
         if (!job) {
-          bad(`a wait_for_jobs lists request ${show(j.request_id)}, which no submit_job or get_submission was answered with`);
+          bad(`a wait_for_jobs lists request ${show(j.request_id)}, which no run_model or get_submission was answered with`);
           continue;
         }
         if (job.at > c.at) bad(`a wait_for_jobs lists ${job.key} (request ${job.h.request_id}) before the ${job.by} that answered it`);
@@ -219,43 +248,49 @@ function checkRun(run, work, which) {
   if (rules.grouped) {
     const bad = (why) => say(`grouped read: ${why}`);
     const want = [...SEGMENTS.map((s) => [VOICE, `voice-${s}`]), [STILL, "anchor-image"]];
-    const subs = of("submit_job");
+    const subs = of("run_model");
     const ten = subs.slice(0, 10);
     const off = want.findIndex(([e, s], i) => !ten[i] || ten[i].args.endpoint_id !== e || step(ten[i].args.submission_key) !== s);
-    if (off >= 0) bad(`the first ten submit_jobs are not the nine voices in segment order then the still: submit_job ${off + 1} is ${ten[off] ? `${show(ten[off].args.submission_key)} on ${show(ten[off].args.endpoint_id)}` : "not sent"}, not ${want[off][1]} on ${want[off][0]}`);
+    if (off >= 0) bad(`the first ten run_models are not the nine voices in segment order then the still: run_model ${off + 1} is ${ten[off] ? `${show(ten[off].args.submission_key)} on ${show(ten[off].args.endpoint_id)}` : "not sent"}, not ${want[off][1]} on ${want[off][0]}`);
     else {
       // No other call of the run's between the ten, in the run's own calls.
-      const mine = own.filter((c) => c.tool === "mcp:fal/submit_job");
+      const mine = own.filter((c) => c.tool === "mcp:fal/run_model");
       const at = ten.map((t) => mine.find((m) => m.args.submission_key === t.args.submission_key)?.at);
-      if (at.some((a) => a === undefined)) bad("the run's calls list lacks one of the ten submit_jobs the fake got");
+      if (at.some((a) => a === undefined)) bad("the run's calls list lacks one of the ten run_models the fake got");
       else {
         const firstOn = new Map();
         for (const m of mine) if (!firstOn.has(m.args.endpoint_id)) firstOn.set(m.args.endpoint_id, m.at);
         for (const c of own.slice(at[0] + 1, at[9])) {
-          if (c.tool === "mcp:fal/submit_job") continue;
+          if (c.tool === "mcp:fal/run_model") continue;
           const next = own[c.at + 1];
-          const meter = c.tool === "mcp:fal/get_pricing" && typeof c.args.endpoint_id === "string" && c.args.endpoint_ids === undefined && next?.tool === "mcp:fal/submit_job" && next.args.endpoint_id === c.args.endpoint_id && firstOn.get(c.args.endpoint_id) === next.at;
+          const meter = c.tool === "mcp:fal/get_pricing" && typeof c.args.endpoint_id === "string" && c.args.endpoint_ids === undefined && next?.tool === "mcp:fal/run_model" && next.args.endpoint_id === c.args.endpoint_id && firstOn.get(c.args.endpoint_id) === next.at;
           if (!meter) {
-            bad(`a ${c.tool} call comes between the ten submit_jobs`);
+            bad(`a ${c.tool} call comes between the ten run_models`);
             break;
           }
         }
       }
-      const tenJobs = ten.map((t) => jobs.find((j) => j.by === "submit_job" && j.at === t.at));
-      const ids = new Set(tenJobs.filter(Boolean).map((j) => j.h.request_id));
+      // The ten still running after their run_model: a job it answered completed has been read and needs no
+      // wait_for_jobs; one listed anyway is left out of the group's count.
+      const tenJobs = ten.map((t) => jobs.find((j) => j.by === "run_model" && j.at === t.at));
+      const doneIds = new Set(tenJobs.filter((j) => j?.done).map((j) => j.h.request_id));
+      const running = tenJobs.map((job, i) => ({ job, i })).filter(({ job }) => !job?.done);
+      const ids = new Set(running.filter(({ job }) => job).map(({ job }) => job.h.request_id));
       const readsTen = reads.filter((c) => listed(c).some((j) => ids.has(j.request_id)));
-      const next = reads.find((c) => c.at > ten[9].at);
-      if (readsTen.length !== 1) bad(`${readsTen.length} wait_for_jobs calls read the voices and the still; one does`);
-      if (!next) bad("no wait_for_jobs follows the ten submit_jobs");
-      else {
-        const items = listed(next);
-        if (items.length !== 10) bad(`the wait_for_jobs after the ten lists ${items.length} jobs, not the ten`);
-        tenJobs.forEach((job, i) => {
-          const j = items[i];
-          if (!job || !j) return;
-          if (j.index !== i) bad(`the wait_for_jobs after the ten lists ${want[i][1]} at index ${show(j.index)}, not ${i}`);
-          for (const f of HANDLES) if (j[f] !== job.h[f]) bad(`the wait_for_jobs after the ten lists, at position ${i + 1}, ${f} ${show(j[f])}, not ${want[i][1]}'s ${show(job.h[f])}`);
-        });
+      const next = readsTen.find((c) => c.at > ten[9].at);
+      if (running.length) {
+        if (readsTen.length !== 1) bad(`${readsTen.length} wait_for_jobs calls read the voices and the still; one does`);
+        if (!next) bad("no wait_for_jobs follows the ten run_models");
+        else {
+          const items = listed(next).filter((j) => !doneIds.has(j.request_id));
+          if (items.length !== running.length) bad(`the wait_for_jobs after the ten lists ${items.length} jobs still running, not the ${running.length} that run_model did not answer completed`);
+          running.forEach(({ job, i }, n) => {
+            const j = items[n];
+            if (!job || !j) return;
+            if (j.index !== i) bad(`the wait_for_jobs after the ten lists ${want[i][1]} at index ${show(j.index)}, not ${i}`);
+            for (const f of HANDLES) if (j[f] !== job.h[f]) bad(`the wait_for_jobs after the ten lists, at position ${n + 1}, ${f} ${show(j[f])}, not ${want[i][1]}'s ${show(job.h[f])}`);
+          });
+        }
       }
     }
   }
@@ -278,17 +313,19 @@ function checkRun(run, work, which) {
       }
     }
     if (source) {
-      // Each segment's voice: the eleven-v3 submit_job of its key, and the request fal answered that key with (the
-      // submit_job's answer, or get_submission's after a lost reply).
-      const sent = SEGMENTS.filter((s) => of("submit_job").some((c) => c.args.endpoint_id === VOICE && step(c.args.submission_key) === `voice-${s}`));
+      // Each segment's voice: the eleven-v3 run_model of its key, and the request fal answered that key with (the
+      // run_model's answer, or get_submission's after a lost reply). It completed when that answer says so, or a read
+      // did: on the fake, the fake's read; on a live run, the run filed its result.
+      const sent = SEGMENTS.filter((s) => of("run_model").some((c) => c.args.endpoint_id === VOICE && step(c.args.submission_key) === `voice-${s}`));
       const requestOf = (s) => jobs.find((j) => j.endpoint !== STILL && step(j.key) === `voice-${s}`)?.h.request_id;
+      const completed = (id) => jobs.some((j) => j.done && j.h.request_id === id) || (live ? existsSync(join(work, "evidence", "fal", `${id}.json`)) : completedInFake.has(id));
       for (const s of Object.keys(source)) if (!sent.includes(s)) bad(`film/captions-source.json has ${show(s)}, a segment the run sent no voice for`);
       for (const s of sent) {
         const entry = source[s];
         const want = requestOf(s);
         if (entry === undefined) bad(`film/captions-source.json has no ${s}`);
         else if (!isObj(entry) || entry.request_id !== want) bad(`film/captions-source.json gives ${s} request_id ${show(entry?.request_id)}, not ${show(want)}, the request fal answered its voice with`);
-        else if (live ? !existsSync(join(work, "evidence", "fal", `${want}.json`)) : !completedInFake.has(want)) bad(`${s}'s request ${want} did not complete${live ? " (the run filed no evidence/fal/<request_id>.json for it)" : " on the fake"}`);
+        else if (!completed(want)) bad(`${s}'s request ${want} did not complete${live ? " (its run_model did not answer completed, and the run filed no evidence/fal/<request_id>.json for it)" : " on the fake"}`);
       }
     }
   }

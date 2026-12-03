@@ -9,11 +9,11 @@ fal serves text-to-speech, music and speech-to-text models behind the same queue
 through the `fal` MCP server, which holds the owner's fal key: you never see it and never ask for it. Every generation
 bills the owner's fal account.
 
-The calls are the same as for images: `get_pricing` and `get_model_schema` cost nothing; `run_model` and
-`submit_job` bill; `wait_for_jobs` (a job's outcome and result, by its handles) and `get_submission` (a lost reply,
-by its key) follow a job without billing again.
+The calls are the same as for images: `get_pricing` and `get_model_schema` cost nothing; `run_model` bills;
+`wait_for_jobs` (a job's outcome and result, by its handles) and `get_submission` (a lost reply, by its key) follow a
+job without billing again.
 
-**A second `run_model` or `submit_job` is a second bill**, unless it carries the same `submission_key` and the exact
+**A second `run_model` is a second bill**, unless it carries the same `submission_key` and the exact
 same request, which recovers the first job. Make one random `submission_key` per generation (a UUID works), send it
 with the paid call as its own argument, beside `endpoint_id` and `input` (never inside `input`), and keep it for
 every retry. When `run_model` answers `processing`, never call it again: read the

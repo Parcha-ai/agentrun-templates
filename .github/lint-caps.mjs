@@ -7,15 +7,15 @@
 // Usage: node .github/lint-caps.mjs <folder @parcha/agentrun-serve is installed in>. Exit 1 on any cap below its need.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { serveModule } from "./serve-module.mjs";
 
 if (!process.argv[2]) throw new Error("usage: node .github/lint-caps.mjs <folder @parcha/agentrun-serve is installed in>");
 const pkgJson = createRequire(join(process.argv[2], "x.js")).resolve("@parcha/agentrun-serve/package.json");
 const { version } = (await import(pathToFileURL(pkgJson), { with: { type: "json" } })).default;
-const { readPackage } = await serveModule(dirname(pkgJson), "templates");
-const { capShortOf } = await serveModule(dirname(pkgJson), "cap-short");
+const { readPackage } = await serveModule(pkgJson, "templates");
+const { capShortOf } = await serveModule(pkgJson, "cap-short");
 
 // Placeholder keys name each provider so its route resolves; nothing is sent anywhere.
 const env = { ...process.env, OPENAI_API_KEY: "placeholder", ANTHROPIC_API_KEY: "placeholder", OPENROUTER_API_KEY: "placeholder" };

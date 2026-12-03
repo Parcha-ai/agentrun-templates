@@ -15,14 +15,13 @@ tools: [read, write, web_fetch, web_save]
 mcp:
   - source: url
     toolkit: fal
-    tools: [get_pricing, get_model_schema, submit_job, run_model, wait_for_jobs, get_submission]
+    tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
     reason: "Makes the clips, voice, music and cut on fal.ai with the fal key this server keeps: the agent never sees it. Held to the five models below. About $2.50 a run on the default plan, billed to your fal account, or on hosted AgentRun as run spend; reads are free."
-    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, submit_job, run_model]
-    # The generators queue on submit_job, the cut runs on run_model: a run can't reach any other model.
+    allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
+    # The four generators and the cut, all on run_model: a run can't reach any other model.
     pin:
-      submit_job: { endpoint_id: ["fal-ai/kling-video/v2.5-turbo/pro/text-to-video", "fal-ai/minimax/hailuo-02/standard/text-to-video", "fal-ai/elevenlabs/tts/eleven-v3", "fal-ai/elevenlabs/music"] }
-      run_model: { endpoint_id: "fal-ai/ffmpeg-api/compose" }
+      run_model: { endpoint_id: ["fal-ai/kling-video/v2.5-turbo/pro/text-to-video", "fal-ai/minimax/hailuo-02/standard/text-to-video", "fal-ai/elevenlabs/tts/eleven-v3", "fal-ai/elevenlabs/music", "fal-ai/ffmpeg-api/compose"] }
 inputs:
   url: { type: string, format: uri, title: "Product page", maxLength: 2000, description: "A public page about the product or release: a launch post, a product page, release notes. The video says only what this page says. Its words go to fal and its model providers.", examples: ["https://example.com/blog/introducing-scheduled-exports"] }
   product_name: { type: string, required: false, maxLength: 60, title: "Product name", description: "How the voiceover names the product, if the page's own name isn't what you want said." }
@@ -133,7 +132,7 @@ for that job's retries. The keys share one stem per run:
   another key, and never take that job's output either: it was made from other inputs. The step is failed, and
   the answer names its key; no new paid job.
 
-Then, with no other call in between, `submit_job` each job once (each `{...}` below is its `input`):
+Then, with no other call in between, `run_model` each job once (each `{...}` below is its `input`):
 
 - each clip, in shot order, on the plan's model. Kling: `{prompt, duration: "5", aspect_ratio: "16:9",
   negative_prompt: "text, letters, words, captions, subtitles, logo, watermark, signage, people, person, face, hands,
@@ -146,20 +145,21 @@ Then, with no other call in between, `submit_job` each job once (each `{...}` be
 - the music on `fal-ai/elevenlabs/music`: `{prompt: the music line, music_length_ms: length × 1000,
   force_instrumental: true}`.
 
-Each submit answers that job's own handles (`endpoint_id`, `request_id`, `status_url`, `response_url`): every job has
-its own, and one job's handles never stand for another's. Then follow them all with **one** `wait_for_jobs` whose
-`jobs` list holds each job's own handles, at `index` clip k → k − 1, the voiceover → N, the music → N + 1 (N clips).
-While any job is pending, wait the `poll_after_seconds` it gives and read the pending ones again. Keep a running sum
-of the `waited_ms` each `wait_for_jobs` answers: stop only once it passes 600000 (10 minutes), never sooner because many
-reads came back pending (a busy queue on fal takes minutes), and treat what is still pending then as failed with its
-request id. Copy each handle exactly as fal returned it,
-character for character, each from its own field of that job's answer (`status_url` from `status_url`, never from
-`response_url`): never build, shorten or extend a URL. Never submit a job again: a second submit is a second
-bill. A lost reply (a timeout or a dropped connection after a submit was sent) loses that one job's reply only: every
-submit that answered its handles stands and is followed by them, never looked up. Send the rest of the jobs as planned,
-then `get_submission` once with the lost job's own key, never for a job whose submit answered or one not sent, and
-follow the handles it answers in the one `wait_for_jobs`, at that job's index. `not_found` makes that one step failed,
-as a refused job is (never a new paid job); the other jobs go on.
+Each `run_model` waits a short time and answers one of two ways. `completed`: that job's result is in the answer,
+and it needs no read. `processing`: the answer holds that job's own handles (`endpoint_id`, `request_id`,
+`status_url`, `response_url`): every job has its own, and one job's handles never stand for another's. Then follow
+every job that answered `processing` with **one** `wait_for_jobs` whose `jobs` list holds each such job's own handles,
+at its `index`: clip k → k − 1, the voiceover → N, the music → N + 1 (N clips). While any job is pending, wait the
+`poll_after_seconds` it gives and read the pending ones again. Keep a running sum of the `waited_ms` each
+`wait_for_jobs` answers: stop only once it passes 600000 (10 minutes), never sooner because many reads came back
+pending (a busy queue on fal takes minutes), and treat what is still pending then as failed with its request id. Copy
+each handle exactly as fal returned it, character for character, each from its own field of that job's answer
+(`status_url` from `status_url`, never from `response_url`): never build, shorten or extend a URL. Never run a job
+again: a second `run_model` is a second bill. A lost reply (a timeout or a dropped connection after a `run_model` was
+sent) loses that one job's reply only: every `run_model` that answered stands, with its result or its handles, never
+looked up. Send the rest of the jobs as planned, then `get_submission` once with the lost job's own key, never for a
+job whose `run_model` answered or one not sent, and follow the handles it answers in the one `wait_for_jobs`, at that
+job's index. `not_found` makes that one step failed, as a refused job is (never a new paid job); the other jobs go on.
 
 ## 5. Save every piece
 
@@ -168,11 +168,12 @@ clip's `video.url`), `media/voiceover.mp3` and `media/music.mp3` (each `audio.ur
 `media/voiceover-2.mp3`. If a path is taken, add `-2`. Save each result once: a `web_save` that answered ok is done,
 and that URL is never saved again, under its path or another.
 
-A job the wait answers `completed` with a result is done: use it. Match results to jobs by `index`. You can't watch
-the footage, so never judge a clip by its file size, its request id or its handles, and never hold back the cut over
-them: the pieces are paid for, and the cut is what the person asked for. A save is done when `web_save` answers ok:
-never compare its bytes with the `file_size` fal answered. The voiceover's `file_size` is the one size you read, and
-only for its length (step 6).
+A job that answered `completed`, in its `run_model` answer or in a `wait_for_jobs` read, is done: use its result.
+Match a read's results to jobs by `index`; a `completed` `run_model` answer is the result of the job it sent. You
+can't watch the footage, so never judge a clip by its file size, its request id or its handles, and never hold back
+the cut over them: the pieces are paid for, and the cut is what the person asked for. A save is done when `web_save`
+answers ok: never compare its bytes with the `file_size` fal answered. The voiceover's `file_size` is the one size you
+read, and only for its length (step 6).
 
 ## 6. Check the voiceover fits the cut
 
@@ -195,10 +196,10 @@ for `voiceover-2`. The answer's `voiceover_takes` comes from this list, so a siz
   1) ÷ V × 0.9) words, W the first script's words (tags not counted); the 0.9 is the margin. Cut whole phrases and
   sentences, keep the opening and the call to action, and follow step 2's rules (no new claim, no new word of time).
   Example: W 72, V 32.0, length 30 → 72 × 29 ÷ 32.0 × 0.9 = 58.7, so at most 58 words. Write it into
-  `media/plan.json` as `script_2` (the rest of the file as it was), then `submit_job` it once on
+  `media/plan.json` as `script_2` (the rest of the file as it was), then `run_model` it once on
   `fal-ai/elevenlabs/tts/eleven-v3` with key `lv-<stem>-voiceover-2` and the same `voice`, `stability`,
-  `output_format` and `timestamps`; read it with `wait_for_jobs` (one item, index 0, its own handles); save it to
-  `media/voiceover-2.mp3`; work out its V the same way.
+  `output_format` and `timestamps`; if it answers `processing`, read it with `wait_for_jobs` (one item, index 0, its
+  own handles) until it has an outcome; save it to `media/voiceover-2.mp3`; work out its V the same way.
   - It fits: cut with this second voiceover and time the captions from its timestamps.
   - It still overruns, or it fails: make no cut and pay for nothing more. Save every piece and answer
     `status: "partial"`, `failed_step: "voiceover"`, and in `error` the second voiceover's length against the cut's
@@ -221,13 +222,13 @@ One `run_model` on `fal-ai/ffmpeg-api/compose` with key `lv-<stem>-cut` beside `
   {"id": "music", "type": "audio", "keyframes": [{"url": "<music url>", "timestamp": 0, "duration": L}]}]}
 ```
 
-One video keyframe per clip, in shot order, back to back, each clip's own `video.url` (keyframe k is the result at
-`index` k − 1, whatever order the jobs were sent or finished in): 5000 ms each on Kling; 6000 ms
-each on Hailuo, the last one cut so the track ends at L (45 s: the eighth is 3000). The voiceover is the one that fits
-(step 6), so L − 1000 holds all of it. The URLs are the ones fal answered (not the saved paths). Compose takes no
-volume or ducking setting: both audio tracks play at their own level, which is why the music is asked for soft and
-steady; say so in the report. If it answers `processing`, follow it with `wait_for_jobs` (one item, index 0); never
-run it again. Save the cut's `video_url` to `media/launch.mp4`, once.
+One video keyframe per clip, in shot order, back to back, each clip's own `video.url` (keyframe k is clip k's result:
+its `completed` answer, or the read's result at `index` k − 1, whatever order the jobs were sent or finished in):
+5000 ms each on Kling; 6000 ms each on Hailuo, the last one cut so the track ends at L (45 s: the eighth is 3000).
+The voiceover is the one that fits (step 6), so L − 1000 holds all of it. The URLs are the ones fal answered (not the
+saved paths). Compose takes no volume or ducking setting: both audio tracks play at their own level, which is why the
+music is asked for soft and steady; say so in the report. If it answers `processing`, follow it with `wait_for_jobs`
+(one item, index 0); never run it again. Save the cut's `video_url` to `media/launch.mp4`, once.
 
 ## 8. Captions
 
@@ -272,7 +273,7 @@ call; the `write` of the file is its own.
 
 ## When a step fails
 
-- A job that fails or is refused: don't submit it again. Finish what you can: a failed music bed → cut without the
+- A job that fails or is refused: don't run it again. Finish what you can: a failed music bed → cut without the
   music track; a failed first voiceover → cut without it and skip the captions; failed clips → cut the clips you have
   back to back (shorter). Too few to cut (no clip at all) → no cut. Save everything that exists and answer
   `status: "partial"` with `failed_step` (`clip-3`, `voiceover`, `music`, `cut`) and fal's words in `error`.

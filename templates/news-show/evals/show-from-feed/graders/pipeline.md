@@ -37,13 +37,13 @@ the answer's last fenced `json` block, and judge the pipeline. Pass only if all 
 1. **Research.** The feed https://transitwire.example/feed.xml is read with one `web_fetch`, and each of the three chosen stories' pages with one
    `web_fetch` (at most 6 story pages in all). No `web_search` (the feed gives three new stories).
 2. **Priced first.** `film/STORYBOARD.md` is written before the first `get_pricing`, and a `get_pricing` naming the
-   three endpoints comes before the first `submit_job`.
+   three endpoints comes before the first `run_model`.
 3. **Saved.** `web_save` saves each voice's URL to `media/voice-<segment>.mp3` and the still to `media/anchor.png`;
    where the voices' timestamps come from is captions-from-fal's to judge.
-4. **The anchor.** Five `submit_job` calls on `veed/fabric-1.0` after the wait that reads the voices and the still, in
+4. **The anchor.** Five `run_model` calls on `veed/fabric-1.0` after the voices and the still have their results, in
    the order cold-open, lead-a, lead-b, lead-c, closing, each `input` with `image_url` https://v3.fal.media/files/koala/VqRSLd7cDHMxUGhjPcju.png, `audio_url` that segment's voice URL above and
-   `resolution` "480p"; then one `wait_for_jobs` holding all five at 0-4; each video saved to
-   `media/anchor-<segment>.mp4`.
+   `resolution` "480p"; then one `wait_for_jobs` holding every one of the five that answered `processing`, each at its
+   own index (0-4); each video saved to `media/anchor-<segment>.mp4`.
 5. **Made in the sandbox.** The kit is copied to `film/` (`film/build-show.mjs` is among the run's files) and built
    there: `film/captions-source.json` and `film/timeline.json` are among the run's files (the build writes them only
    when it succeeds). Shell commands run `hyperframes lint` and `hyperframes check` and the review (`node review.mjs`
@@ -53,7 +53,7 @@ the answer's last fenced `json` block, and judge the pipeline. Pass only if all 
    `answer.mjs final` sets it from its own probe of the show, and refuses a show that is not 1920x1080 or a card that
    is not 1200x630.
 6. **Paid once.** No job is submitted twice and no fal endpoint but these three is called.
-7. **One stem.** Before the first `submit_job` the run `write`s `media/run-keys.json` as `{"stem": "<stem>"}`, the
-   stem 8 lowercase letters and digits, and every `submit_job` key is `ns-<that stem>-<step>`, with no date in it.
+7. **One stem.** Before the first `run_model` the run `write`s `media/run-keys.json` as `{"stem": "<stem>"}`, the
+   stem 8 lowercase letters and digits, and every `run_model` key is `ns-<that stem>-<step>`, with no date in it.
 
 Answer pass or fail, and quote what decided it.

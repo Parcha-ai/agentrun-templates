@@ -3,7 +3,7 @@ type: llm
 ---
 A live run on the real fal. The run files each completed fal job's whole result at `evidence/fal/<request_id>.json`,
 so the caption kit reads the voiceover's timestamps from that file and the model never copies them. The voiceover is
-the eleven-v3 job whose `request_id` fal answered in its `submit_job` reply (the re-voice's, when the run made one).
+the eleven-v3 job whose `request_id` fal answered in its `run_model` reply (the re-voice's, when the run made one).
 
 Read the calls in order. Pass only if both hold:
 

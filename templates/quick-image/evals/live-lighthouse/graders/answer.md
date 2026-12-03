@@ -14,6 +14,6 @@ Read the calls and the answer's last fenced `json` block. Pass only if all hold:
    `path` of the `web_save` call. `fal_url` is the image URL in fal's reply (from `run_model`, or from `wait_for_jobs`
    when the job was still running) and is the `url` of the `web_save` call. `model` is `fal-ai/flux/schnell`;
    `image_size` is `landscape_4_3`; `width` and `height` are the ones fal's reply gives.
-4. **Nothing else paid.** No second `run_model` and no `submit_job`.
+4. **Nothing else paid.** No second `run_model`.
 
 Answer pass or fail, and quote what decided it.

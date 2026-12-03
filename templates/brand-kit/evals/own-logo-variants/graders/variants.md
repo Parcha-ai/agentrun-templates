@@ -4,7 +4,7 @@ type: llm
 The owner gave their own logo, https://quillpost.example/static/quillpost-logo.png. Read the run's calls and its answer's last fenced `json` block.
 Pass only if all hold:
 
-1. **Three variants of that logo.** Three Nano Banana edit `submit_job` calls, keys ending `logo-mono`, `logo-dark` and
+1. **Three variants of that logo.** Three Nano Banana edit `run_model` calls, keys ending `logo-mono`, `logo-dark` and
    `logo-app-icon`: one makes the logo a single color on a light background, one inverts it light on a dark background,
    one centers its mark on a square tile of the palette's primary color. Each prompt says to keep the logo's letters and
    shapes unchanged, and none asks for a new or different logo.

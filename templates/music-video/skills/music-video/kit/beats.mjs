@@ -47,21 +47,21 @@
 //         price worked out again from the plan and those rates at or under that ceiling (never its fits flag). Over the
 //         user's ceiling, never priced, or priced for a plan since changed, each exits 2 and prints nothing to send.
 //         plan removes film/price.json when it writes a different plan.
-// stills  every still's submit_job, built from the storyboard and the plan: shot n's prompt is the style line, its
+// stills  every still's run_model, built from the storyboard and the plan: shot n's prompt is the style line, its
 //         storyboard picture word for word and "No text, no lettering, no logos.", with the fixed fields (one image, the
-//         plan's aspect, 1K, png, no web search). It prints one `submit_job {...}` line per still, to send as printed,
+//         plan's aspect, 1K, png, no web search). It prints one `run_model {...}` line per still, to send as printed,
 //         and writes them to --file: the style and fixed fields once, then one short line per still (its key and
 //         picture), so the record reaches a grader whole. A storyboard with no style line, lines that aren't the plan's
 //         shots in order, or a shot with no picture is an error, and nothing is printed or written.
 //         Run again on a resumed run, it keeps --file as it is (its remakes too) when the inputs are the same and
 //         prints the first takes again; when they differ it refuses, naming the shot, and never replaces the record.
 // remake  one still's second take: the same input with its picture fixed, key `<its key>-2`, added to --file and
-//         printed as one `submit_job {...}` line. Never a second remake of a shot, never more than two in a run. One
+//         printed as one `run_model {...}` line. Never a second remake of a shot, never more than two in a run. One
 //         remake at a time: it holds <--file>.lock while it reads and writes the record, and refuses when it is held.
-// clips   every clip's submit_job, built from the storyboard and the plan: shot n's prompt is its storyboard motion
+// clips   every clip's run_model, built from the storyboard and the plan: shot n's prompt is its storyboard motion
 //         and ", the scene as it is", its still the n-th of --stills (fal's URL, as fal answered it), its duration the
 //         plan's clip seconds, then the fixed fields (no audio, the one negative prompt). It prints one
-//         `submit_job {...}` line per clip, to send as printed, and writes them to --file: the fixed fields once, then
+//         `run_model {...}` line per clip, to send as printed, and writes them to --file: the fixed fields once, then
 //         one short line per clip, so the record reaches a grader whole where a run's calls are cut to fit. A
 //         storyboard that doesn't hold the plan's shots in order, a shot with no motion, or a still list that doesn't
 //         match the shots is an error, and nothing is printed or written. Run again on a resumed run, it keeps --file
@@ -988,11 +988,11 @@ function stills() {
   if (existsSync(file)) {
     const kept = readRecord(file, "stills", "stills");
     keptSame(file, kept, record);
-    for (const s of kept.stills.filter((t) => !t.remake)) console.log(`submit_job ${JSON.stringify(stillCall(kept, s))}`);
+    for (const s of kept.stills.filter((t) => !t.remake)) console.log(`run_model ${JSON.stringify(stillCall(kept, s))}`);
     return;
   }
   writeStills(file, record);
-  for (const s of record.stills) console.log(`submit_job ${JSON.stringify(stillCall(record, s))}`);
+  for (const s of record.stills) console.log(`run_model ${JSON.stringify(stillCall(record, s))}`);
 }
 // The record a run already holds against the one stills would write now: the same, or an error naming what differs.
 function keptSame(file, kept, record) {
@@ -1040,7 +1040,7 @@ function remake() {
     const record = readRecord(file, "stills", "stills");
     const again = addRemake(record, Number(shot), picture, file, shot);
     writeStills(file, record);
-    console.log(`submit_job ${JSON.stringify(stillCall(record, again))}`);
+    console.log(`run_model ${JSON.stringify(stillCall(record, again))}`);
   } finally {
     release();
     process.removeListener("exit", release);
@@ -1088,7 +1088,7 @@ function clips() {
   } else {
     writeFileSync(file, `{"endpoint_id": ${JSON.stringify(record.endpoint_id)},\n "every_clip": ${JSON.stringify(record.every_clip)},\n "clips": [\n${record.clips.map((c) => `  ${JSON.stringify(c)}`).join(",\n")}\n]}\n`);
   }
-  for (const c of record.clips) console.log(`submit_job ${JSON.stringify(clipCall(record, c))}`);
+  for (const c of record.clips) console.log(`run_model ${JSON.stringify(clipCall(record, c))}`);
 }
 
 // ---------- the cost ----------
