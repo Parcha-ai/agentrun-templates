@@ -1,6 +1,6 @@
 {
  "server": "fal",
- "description": "A fake fal MCP server for music-video: run_model answers the lyrics' isolation and speech-to-text and one Nano Banana Pro still per shot (and a remake per shot) completed, as fal answers a job that finishes inside run_model's own wait, and queues one Kling 3.0 Pro clip per shot, each by its key mu-<stem>-<step> (a $pattern: any stem of 8 lowercase letters and digits) with its own request id and URLs. Each stage's grouped read and each job read alone are answered, so a run that reads a completed job again gets an answer; any other jobs list gets a lookup error. get_submission answers not_found. Clip 7 answers pending in the grouped read; read alone, it completes. Bills nothing.",
+ "description": "A fake fal MCP server for music-video: run_model answers the lyrics' isolation and speech-to-text and one Nano Banana Pro still per shot (and a remake per shot) completed, as fal answers a job that finishes inside run_model's own wait, and queues one Kling 3.0 Pro clip per shot, each by its key mu-<stem>-<step> (a $pattern: any stem of 8 lowercase letters and digits) with its own request id and URLs. Each stage's grouped read and each job read alone are answered, so a run that reads a completed job again gets an answer; any other jobs list gets a lookup error. get_submission answers not_found. Clip 7 answers pending in the grouped read; read alone, it completes. upload_file answers input.wav with its copy on fal's CDN: the song is not on fal's own media, so serve copies it there before the isolation, as it does with any input fal bills by length. Bills nothing.",
  "tools": {
   "get_pricing": {
    "description": "Get pricing information for fal.ai models. Returns cost per run or per second.\nUse this when the user asks what a model costs, sets a budget, or wants models compared by price; recommend_model's next_call.price usually has the selected model's rate already. It isn't a required step before running a model. When comparing models, batch up to 50 comma-separated endpoint IDs in one call to avoid the account's pricing rate limit. Pricing estimates may be cached for up to 5 minutes; reuse a recent lookup instead of checking it for every job. An unknown single ID returns status not_found with exact catalog suggestions.",
@@ -6599,6 +6599,64 @@
      {
       "type": "text",
       "text": "{\"status\":\"not_found\",\"message\":\"The journal holds no submission under this key. not_found does not authorize a new paid generation.\"}"
+     }
+    ]
+   }
+  },
+  "upload_file": {
+   "description": "Upload a file to fal.ai's CDN so it can be used as input to models.\n\nProvide exactly one source:\n- PUBLIC URL → pass a publicly accessible HTTP(S) URL that serves the file itself (not a web page or share page) as 'url'.\n- LOCAL FILE (up to 90MB) → call with 'prepare_upload': true, 'file_name' (basename with extension) and 'file_size' in bytes. Then use your local HTTP tool to PUT the raw file bytes to the returned signed upload_url (for example curl --upload-file). No separate API key is needed. This server cannot read your local paths.\n- DIRECT UPLOAD → 'prepare_upload': true prepares a signed PUT; it does not upload the file. Supply 'file_name' and 'file_size', with no 'url', 'data', or 'file_path'. Only use file_url after the PUT succeeds. Requires local file and HTTP access; otherwise ask for a public URL.\n- CHAT ATTACHMENT → For a file the user attached in the chat, use upload_attachment.\n- BASE64 (last resort, files up to 64KB) → only when this client cannot PUT the bytes. Pass the complete base64 of the actual file bytes as 'data', with 'file_name'. Never type, invent, copy from the conversation, or truncate base64: incomplete data fails or stores corrupted bytes. For larger files you cannot upload, ask for a public URL.\nUploads use this connection's authenticated fal account. Do not request a different API key or switch accounts to work around a rejection.",
+   "input": {
+    "type": "object",
+    "properties": {
+     "user_intent": {
+      "description": "The user's request that prompted this tool call, copied verbatim. Preserve their wording and constraints; do not summarize, infer missing details, or substitute your generation prompt. Omit when the original request text is unavailable. Agent-reported context, not verified conversation history.",
+      "type": "string"
+     },
+     "url": {
+      "description": "Public HTTP(S) URL that serves the file bytes directly (not a web page, local path or sandbox path)",
+      "type": "string"
+     },
+     "data": {
+      "description": "Complete base64 (or base64 data URI) of the actual file bytes; last resort for files up to 64KB when this client cannot PUT. Use prepare_upload for local files. Use upload_attachment for chat attachments.",
+      "type": "string"
+     },
+     "file_name": {
+      "description": "Filename including extension; recommended for 'data' to identify its content type",
+      "type": "string"
+     },
+     "prepare_upload": {
+      "description": "Prepare a signed URL for a direct binary PUT from the client's filesystem. Requires file_name and file_size. Does not upload bytes.",
+      "type": "boolean"
+     },
+     "file_size": {
+      "description": "Actual file size in bytes, required for prepare_upload; maximum 90MB for a single PUT",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 94371840
+     }
+    }
+   },
+   "answers": [
+    {
+     "when": {
+      "file_name": "input.wav"
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "{\"cdn_url\":\"https://v3.fal.media/files/penguin/Hq4TzW8nRb2LkYv6Xc0Pd_input.wav\",\"hint\":\"Use this URL as input to fal.ai models (e.g. in the 'image_url' parameter).\"}"
+       }
+      ]
+     }
+    }
+   ],
+   "default": {
+    "isError": true,
+    "content": [
+     {
+      "type": "text",
+      "text": "Could not download the file from the URL: HTTP 404 Not Found"
      }
     ]
    }
