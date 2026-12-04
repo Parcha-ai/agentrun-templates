@@ -2,7 +2,7 @@
 # saved URL server fal (each keyed by its submission_key with its own request id and URLs: the voiceover answers
 # completed from run_model, 23.77 s with character timestamps of a stand-in take; the music, 30 s, completes on its
 # first read). web.json fakes GitHub's API for acme/quarry's v3.2.0 release, its two screenshots, the owner's avatar and
-# fal's CDN files (real mp3 and png bytes). The film is built and rendered for real in the run's sandbox. Not run yet.
+# fal's CDN files (real mp3 and png bytes). The film is built and rendered for real in the run's sandbox. Pass: 1 of 2 runs (run 1 called the stand-in timing a fault).
 parameters:
   owner: acme
   repo: quarry

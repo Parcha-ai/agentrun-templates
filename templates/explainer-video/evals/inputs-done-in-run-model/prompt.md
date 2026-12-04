@@ -1,7 +1,7 @@
 ---
-description: 'A pasted help doc with figures, a named presenter look and voice Laura, standard 30 s. The script keeps every fact with the numbers spelled out; the portrait (Nano Banana, 16:9) and the voiceover (ElevenLabs v3) are submitted together and each answered completed by its own run_model, so neither is read; Fabric animates the portrait at 480p from fal''s URLs; captions and every file are saved under media/, with the cost of each step. Not run yet.'
+description: 'A pasted help doc with figures, a named presenter look and voice Laura, standard 30 s. The script keeps every fact with the numbers spelled out; the portrait (Nano Banana, 16:9) and the voiceover (ElevenLabs v3) are submitted together and each answered completed by its own run_model, so neither is read; Fabric animates the portrait at 480p from fal''s URLs; captions and every file are saved under media/, with the cost of each step. Pass 2 of 2.'
 runs: 2
-max_cost_usd: 7.90 # text-happy's cap (Sonnet 5.5, 2026-11-28, serve 0.1.0-beta.67): the same calls with one read fewer. Not measured on this case yet.
+max_cost_usd: 8.00 # Sonnet 5.5 sizing (2026-12-04, serve 0.1.0-beta.196): the larger of 3x the highest run cost_usd (fal included, booked at its estimate) and the highest run plus serve's one-more-step reserve, rounded up to 0.05, never below the earlier cap. Highest run 2.6592: 3x = 7.9776, the 3x term decides, rounded up to 8.00.
 input:
   text: |
     # Scheduled exports

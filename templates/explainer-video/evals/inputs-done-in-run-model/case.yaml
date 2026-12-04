@@ -1,4 +1,4 @@
-# The runner serves fixtures/fal-mcp.json as the saved URL server fal (the portrait and the voiceover answer completed from run_model; the Fabric video completes on a read) and fixtures/web.json as the web: the three files fal answers, as its CDN would. Not run yet.
+# The runner serves fixtures/fal-mcp.json as the saved URL server fal (the portrait and the voiceover answer completed from run_model; the Fabric video completes on a read) and fixtures/web.json as the web: the three files fal answers, as its CDN would. Pass: 2 of 2 runs.
 mcp:
   fal: fixtures/fal-mcp.json
 web: fixtures/web.json

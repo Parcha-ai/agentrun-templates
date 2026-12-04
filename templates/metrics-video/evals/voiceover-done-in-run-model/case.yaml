@@ -4,7 +4,7 @@
 # in two pages (the second to starting_after the first's last id), with charges on both edges of the week in Madrid
 # time, a refund, a dispute, a Stripe billing fee, a payout (not revenue) and a charge after the week. fal-mcp.json
 # answers the voice completed from run_model and completes the music on its first read; web.json serves their files.
-# The film renders for real. Not run yet.
+# The film renders for real. Pass: 2 of 2 runs.
 parameters:
   business_name: Larkspur Ceramics
   timezone: Europe/Madrid
