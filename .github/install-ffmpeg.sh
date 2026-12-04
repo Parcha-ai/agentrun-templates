@@ -18,9 +18,11 @@ download() {
   archives=$(mktemp -d)
   mkdir -p "$archives/partial"
   rm -f "$dir"/*.deb
-  timeout "$try_seconds" sudo apt-get update -q &&
-    timeout "$try_seconds" sudo apt-get install -y -q --no-install-recommends --download-only \
-      -o Acquire::Retries=2 -o Dir::Cache::Archives="$archives" ffmpeg &&
+  # One bound for the whole try, the index update and the download together, so two tries and the install fit the
+  # step's 6 minutes.
+  timeout "$try_seconds" sudo sh -c 'apt-get update -q &&
+    apt-get install -y -q --no-install-recommends --download-only -o Acquire::Retries=2 -o Dir::Cache::Archives="$1" ffmpeg' \
+    sh "$archives" &&
     cp "$archives"/*.deb "$dir"/
 }
 
