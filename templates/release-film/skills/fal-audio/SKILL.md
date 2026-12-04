@@ -13,6 +13,9 @@ The calls are the same as for images: `get_pricing` and `get_model_schema` cost 
 `wait_for_jobs` (a job's outcome and result, by its handles) and `get_submission` (a lost reply, by its key) follow a
 job without billing again.
 
+There is no `submit_jobs`, though fal's own description of `run_model` suggests one for several variations: each
+job is its own `run_model`.
+
 **A second `run_model` is a second bill**, unless it carries the same `submission_key` and the exact same request,
 which recovers the first job. Make one random `submission_key` per generation (a UUID works), send it
 with the paid call as its own argument, beside `endpoint_id` and `input` (never inside `input`), and keep it for
