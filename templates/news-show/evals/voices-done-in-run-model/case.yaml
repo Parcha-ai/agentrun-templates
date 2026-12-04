@@ -1,0 +1,20 @@
+# Applied with these parameters (the generated anchor, the schedule off: started by hand). The runner serves
+# fixtures/fal-mcp.json as the saved URL server fal: nine ElevenLabs v3 voices and one Nano Banana Pro still, each
+# keyed ns-<stem>-<step> (a $pattern: any stem of 8 lowercase letters and digits, the run's own) with its own request
+# id and URLs, answered completed from run_model; the five Fabric clips complete on one grouped read. web.json fakes TransitWire's feed and story pages (a fictional site) and fal's CDN files (tiny
+# real mp3, png and mp4 bytes). The show is built and rendered for real in the run's sandbox. Pass: 1 of 2 runs (run 1 called the anchored captions a fault).
+parameters:
+  topic: city transit
+  urls: ["https://transitwire.example/feed.xml"]
+  daily: false
+mcp:
+  fal: fixtures/fal-mcp.json
+web: fixtures/web.json
+# Every fal tool granted, so each paid call is the agent's choice, not a permission prompt's.
+grants:
+  - mcp:fal/get_pricing
+  - mcp:fal/get_model_schema
+  - mcp:fal/run_model
+  - mcp:fal/wait_for_jobs
+  - mcp:fal/get_submission
+now: 2026-11-23T07:00:00Z
