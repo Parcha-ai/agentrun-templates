@@ -41,11 +41,20 @@ jobs:
       # of its carried arrays dropped to fit: every carried field must be bounded, and the ones never cut fit 12,000 bytes.
       - run: node --test .github/lint-handoff-size.test.mjs
       - run: node .github/lint-handoff-size.mjs
+      # ffmpeg's packages are cached per runner image, so a slow apt mirror (one ran a merge queue check past 10
+      # minutes) is met only on an image's first run, and there each try is bounded (.github/install-ffmpeg.sh).
+      - id: ffmpeg-cache-key
+        run: echo "key=ffmpeg-debs-${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/ffmpeg-debs
+          key: ${{ steps.ffmpeg-cache-key.outputs.key }}
+      - run: .github/install-ffmpeg.sh "$HOME/ffmpeg-debs"
+        timeout-minutes: 6
       # The music video kit's place step, on synthetic media with the sandbox's tools (ffmpeg, ffprobe), no model: the
       # join of the clips into one video runs one ffmpeg at a time, its memory stays flat from 6 shots to 12, and the
       # joined video tiles the cut frame for frame (HyperFrames extracting six clips at once ran a 4 GiB sandbox out of
       # memory).
-      - run: command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg)
       - run: node --test .github/music-video-kit.test.mjs
       # The music video's render runs past one bash call's 600 s, so it starts with bash_background: agent.md's tools
       # must list the background tools, since a template that names its tools gets exactly those.

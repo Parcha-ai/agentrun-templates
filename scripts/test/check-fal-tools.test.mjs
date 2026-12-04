@@ -100,10 +100,25 @@ test("MCP entries of other toolkits and other servers' grants are not checked", 
       agent: `mcp:\n  - source: composio\n    toolkit: gmail\n    tools: [GMAIL_SEND_EMAIL, submit_job]\n    required: true`,
       evals: { one: { yaml: `grants:\n  - mcp:gmail/submit_job\nmcp:\n  gmail: fixtures/gmail-mcp.json\n` } },
     },
+    kit: { agent: FAL(["run_model"]) },
   });
   const out = checkFalTools({ root, list: listFile(t, LIVE) });
   assert.equal(out.code, 0, out.lines.join("\n"));
-  assert.match(out.lines[0], /0 fal tools named across 0 templates/);
+  assert.deepEqual(out.lines, ["fal check: ok, 1 fal tool named across 1 template all served by fal's MCP server"]);
+});
+
+test("a templates dir where no template names a fal tool fails: a wrong path checks nothing", (t) => {
+  const list = listFile(t, LIVE);
+  const none = tmp(t, "fal-empty-");
+  const mail = templatesDir(t, { mail: { agent: `mcp:\n  - source: composio\n    toolkit: gmail\n    tools: [GMAIL_SEND_EMAIL]` } });
+  for (const root of [none, mail, join(none, "missing")]) {
+    const out = checkFalTools({ root, list });
+    assert.equal(out.code, 1, root);
+    assert.deepEqual(out.lines, [`fal check: no template under ${root} names a fal tool, so nothing was checked`]);
+  }
+  const cli = spawnSync(process.execPath, [script, none], { encoding: "utf8" });
+  assert.equal(cli.status, 1);
+  assert.equal(cli.stderr, `fal check: no template under ${none} names a fal tool, so nothing was checked\n`);
 });
 
 test("a list that names no tool, or does not read, fails in one line", (t) => {
@@ -122,6 +137,17 @@ test("a fake fal server that does not read fails naming the case", (t) => {
   const out = checkFalTools({ root, list: listFile(t, LIVE) });
   assert.equal(out.code, 1);
   assert.match(out.lines[0], /^fal check: kit: evals\/one\/fixtures\/fal-mcp\.json, the case's fake fal server, does not read/);
+});
+
+test("a fake fal server whose tools are a list, not an object of tool names, fails naming the case", (t) => {
+  const root = templatesDir(t, {
+    kit: { agent: FAL(["run_model"]), evals: { one: { yaml: CASE(["mcp:fal/run_model"]), fake: [{ name: "submit_job" }] } } },
+  });
+  const out = checkFalTools({ root, list: listFile(t, LIVE) });
+  assert.equal(out.code, 1);
+  assert.deepEqual(out.lines, [
+    "fal check: kit: evals/one/fixtures/fal-mcp.json, the case's fake fal server: its tools are not an object of tool names",
+  ]);
 });
 
 test("the pinned list names fal's tools: run_model and submit_jobs, not submit_job", () => {

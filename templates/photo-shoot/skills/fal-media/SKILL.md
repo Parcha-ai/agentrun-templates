@@ -25,6 +25,9 @@ owner's fal account, so pick the cheapest model that does the job and make each 
 A template may pin `endpoint_id` on `run_model`. Then that is the model, whatever you ask for: don't fight the pin,
 and say in your answer which model made the output.
 
+There is no `submit_jobs`, though fal's own description of `run_model` suggests one for several variations: each
+job is its own `run_model`.
+
 ## The one rule that saves money
 
 **A second `run_model` is a second bill**, unless it carries the same `submission_key` and the exact
