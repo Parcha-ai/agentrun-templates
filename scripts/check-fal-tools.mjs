@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-// Checks that every fal MCP tool a template names is one fal's MCP server still serves, so a tool fal renamed or
-// removed fails here instead of at an owner's deploy ("The MCP server fal has no tool submit_job; its tools are ...").
+// Checks that every fal MCP tool a template grants, allows, pins or fakes is one fal's MCP server still serves, so a
+// tool fal renamed or removed fails here instead of at an owner's deploy ("The MCP server fal has no tool submit_job;
+// its tools are ..."). It reads only the fields below: a tool named in prose alone (agent.md's body, a skill, a kit's
+// output) is not checked.
 //
 // What it reads, under each templates/<name>/:
 //   agent.md front matter, mcp[i] with toolkit: fal    the tool names in tools, allow and the keys of pin
@@ -16,7 +18,8 @@
 //   FAL_KEY=... node scripts/check-fal-tools.mjs --refresh
 //
 // Exit 0 with one summary line when every tool exists; exit 1 with one line per tool fal doesn't serve, or one line
-// saying why the check could not run.
+// saying why the check could not run: a file that does not read, a fake fal server whose tools are not an object of
+// tool names, or a templates dir where no template names a fal tool (a wrong path checks nothing).
 
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -84,7 +87,11 @@ export function collect(root) {
       } catch (error) {
         throw new Error(`${name}: ${fakeWhere}, the case's fake fal server, does not read: ${error.message}`);
       }
-      for (const tool of isObject(served) ? Object.keys(served) : []) add(fakeWhere, "tools", tool);
+      // A fake's tools are an object keyed by tool name; any other shape would leave them unchecked.
+      if (!isObject(served)) {
+        throw new Error(`${name}: ${fakeWhere}, the case's fake fal server: its tools are not an object of tool names`);
+      }
+      for (const tool of Object.keys(served)) add(fakeWhere, "tools", tool);
     }
   }
   return refs;
@@ -112,6 +119,7 @@ export function checkFalTools({ root, list = LIST }) {
     .filter((ref) => !live.has(ref.tool))
     .map((ref) => `${ref.template}: ${ref.file}: ${ref.field}: ${ref.tool} is not a tool fal's MCP server serves`);
   if (lines.length) return { code: 1, lines };
+  if (!refs.length) return { code: 1, lines: [`fal check: no template under ${root} names a fal tool, so nothing was checked`] };
   const tools = new Set(refs.map((r) => r.tool)).size;
   const templates = new Set(refs.map((r) => r.template)).size;
   return { code: 0, lines: [`fal check: ok, ${plural(tools, "fal tool")} named across ${plural(templates, "template")} all served by fal's MCP server`] };
