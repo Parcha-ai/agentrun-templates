@@ -43,11 +43,13 @@ const STILL = "fal-ai/nano-banana-pro";
 const SEGMENTS = ["cold-open", "headlines", "lead-a", "story-a", "lead-b", "story-b", "lead-c", "story-c", "closing"];
 // What each case's rubric held before it moved here. writes and captions: captions-from-fal.md (each case); reads:
 // the handles of pipeline.md (show-from-feed, owner-anchor-processing) and lost-reply.md; grouped: show-from-feed's
-// pipeline.md condition 3.
+// pipeline.md condition 3. voices-done-in-run-model (its voices and still answered completed by run_model, so only
+// the Fabric clips are read) takes the same writes, captions and reads.
 const CASES = {
   "show-from-feed": { writes: true, captions: true, reads: true, grouped: true },
   "owner-anchor-processing": { writes: true, captions: true, reads: true },
   "lost-reply-same-key": { writes: true, captions: true, reads: true },
+  "voices-done-in-run-model": { writes: true, captions: true, reads: true },
   "live-language-releases": { writes: true, captions: true },
 };
 const EVALS = new URL("../../templates/news-show/evals/", import.meta.url).pathname;

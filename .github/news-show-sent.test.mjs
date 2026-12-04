@@ -36,12 +36,14 @@ function answered(name, tool, endpoint, step) {
 // A run as the template makes it on a case's fake: the calls it makes (calls, the fal ones mirrored in mcp_calls as
 // the fake got them), and its work folder's film/captions-source.json. `change` edits them before they are written.
 // A live run (live-language-releases) has no fake: its fal calls are in calls with fal's answers as their results, and
-// each completed request is filed at evidence/fal/<request_id>.json.
+// each completed request is filed at evidence/fal/<request_id>.json. On voices-done-in-run-model each voice and the
+// still answered completed from run_model, so the run reads only the clips.
 let made = 0;
 function nsRun(name = "show-from-feed", change = () => {}) {
   const live = name === "live-language-releases";
   const ownStill = name === "owner-anchor-processing";
   const lost = name === "lost-reply-same-key";
+  const doneInRunModel = name === "voices-done-in-run-model";
   const liveId = (step) => `${String(SEGMENTS.indexOf(step.replace(/^voice-|^anchor-/, "")) + 1).padStart(8, "0")}-0000-4000-8000-${step.startsWith("voice") ? "00000000000a" : "00000000000b"}`;
   const handlesOf = (tool, endpoint, step) => {
     if (!live) return answered(name, tool, endpoint, step);
@@ -68,7 +70,7 @@ function nsRun(name = "show-from-feed", change = () => {}) {
   }
   const first = voices.map(([, h]) => h);
   if (!ownStill) first.push(submit(STILL, "anchor-image", { prompt: "A fictional anchor.", aspect_ratio: "16:9" }));
-  call("mcp:fal/wait_for_jobs", { jobs: first.map((h, index) => ({ index, ...h })) });
+  if (!doneInRunModel) call("mcp:fal/wait_for_jobs", { jobs: first.map((h, index) => ({ index, ...h })) });
   for (const [s] of voices) call("web_save", { url: `https://v3.fal.media/files/zebra/${s}.mp3`, path: `media/voice-${s}.mp3` });
   const clips = ANCHORED.map((s) => submit(FABRIC, `anchor-${s}`, { image_url: "https://example.test/anchor.png", audio_url: `https://v3.fal.media/files/zebra/${s}.mp3`, resolution: "480p" }));
   call("mcp:fal/wait_for_jobs", { jobs: clips.map((h, index) => ({ index, ...h })) });
@@ -105,7 +107,7 @@ const fails = (r, what) => {
 };
 
 test("a clean run passes in each case", () => {
-  for (const name of ["show-from-feed", "owner-anchor-processing", "lost-reply-same-key", "live-language-releases"]) passes(check(nsRun(name)));
+  for (const name of ["show-from-feed", "owner-anchor-processing", "lost-reply-same-key", "voices-done-in-run-model", "live-language-releases"]) passes(check(nsRun(name)));
 });
 
 test("a write that holds fal's timestamp chunks fails", () => {
