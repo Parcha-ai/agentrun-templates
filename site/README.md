@@ -8,7 +8,7 @@ npm ci --prefix site
 node site/build.mjs          # writes site/dist
 node site/check.mjs          # titles, descriptions, canonicals, JSON-LD, links, sitemap, llms.txt
 node site/serve.mjs          # http://127.0.0.1:7420/, with the production server and headers
-npm test --prefix site
+npm test --prefix site       # with Chrome installed, also clicks through the Install dialog (CHROME_PATH names another)
 ```
 
 Node 24, git, and three pinned dependencies: `marked` for Markdown, and the website's fonts,
@@ -35,6 +35,11 @@ one does.
 - `site/proven-live.json` (`{"<template>": "YYYY-MM-DD"}`) lists the templates someone has run against real accounts.
   A listed template shows a shield logo whose line says against which accounts and when. A template whose tools come
   through Composio and that isn't listed says "Integration not yet proven live" on its page. A name not in the index fails the build.
+- `site/hosted-console.json` (`["<template>", ...]`) lists the templates AgentRun's hosted console installs: the
+  packages Parcha-ai/parcha pins in `parcha-backend/docker/agentrun-server/marketplace-templates.json`. Change the two
+  together. The hosted console installs a listed template only from the commit that file pins, while the page's install
+  link pins the commit the site is built from. A name not in the index, not in this repository's `templates/`, or
+  that uses GitHub fails the build.
 - The sample output is `samples/<template>/<name>/output.md` when there is one, else the `contentMediaType: text/markdown`
   field (`report_markdown`) of `samples/<template>/<name>/output.json`.
 - `samples/<template>/<name>/media/` holds the files a sample run made, with no subfolders: images (.jpg .jpeg .png
@@ -103,10 +108,19 @@ page keeps its breadcrumb; no other page has one.
 
 ## Install button
 
-It asks once for the reader's AgentRun address (kept in this browser's localStorage under
-`agentrun.marketplace.address`, sent nowhere) and opens `<address>/#/templates/install?src=<source>@<sha>`.
+It opens `<address>/#/templates/install?src=<source>@<sha>` on the AgentRun the reader picks, and keeps the pick in
+this browser's localStorage under `agentrun.marketplace.console` (sent nowhere). The first click asks where:
+
+- A template in `site/hosted-console.json` offers AgentRun's hosted console (`console.agentrun.ai`) as one click,
+  with a field for a self-hosted address below it.
+- Every other template asks for the reader's own AgentRun and says why: the hosted console refuses a template whose
+  requirements name GitHub, and doesn't offer the rest yet. A saved hosted console doesn't open on these pages, and
+  typing it into the field is refused.
+- An address saved under the older key `agentrun.marketplace.address` opens nothing by itself. It fills the field,
+  so the reader confirms it or picks the hosted console, and that choice replaces it.
+
 Addresses without a scheme use HTTPS, except loopback addresses such as `localhost:7340` and `127.0.0.1:7340`,
-which use HTTP. Explicit HTTP or HTTPS is preserved. Use **Change address** to repair an older saved address.
+which use HTTP. Explicit HTTP or HTTPS is preserved. Use **Change address** to pick again.
 
 Each template also has an **Install with your agent** dropdown, with its own pinned install prompt. It opens
 supported coding apps or copies the prompt for terminal agents, and offers instructions you can read and copy

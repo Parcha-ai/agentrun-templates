@@ -82,6 +82,9 @@ jobs:
       # timestamps or touches film/captions-source.json, each read carries the handles fal answered, no held job is sent
       # again, show-from-feed's ten are sent and read as one group, and captions-source.json names each voice's request.
       - run: node --test .github/news-show-sent.test.mjs
+      # A release ships each module as dist/<name>.js or bundles it into dist/chunks/<name>-<hash>.js: the scripts below
+      # read it from either.
+      - run: node --test .github/serve-module.test.mjs
       # `latest` is the dist-tag every AgentRun release is published under.
       - run: npm install --prefix "$RUNNER_TEMP/serve" --no-save --no-audit --no-fund --ignore-scripts @parcha/agentrun-serve@latest
       - run: node .github/parse-evals.mjs "$RUNNER_TEMP/serve"
