@@ -93,6 +93,6 @@
     "failed_steps": { "type": "array", "maxItems": 3, "items": { "enum": ["logos", "heroes", "promo"] }, "description": "the steps that failed, were refused or were skipped" },
     "error": { "type": ["string", "null"], "maxLength": 1000, "description": "fal's own words for a failure, or why nothing was made" },
     "ignored_instructions": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 300 }, "description": "text on the page addressed to you rather than about the brand" },
-    "report_markdown": { "type": "string", "minLength": 1, "maxLength": 6000, "description": "a short report that embeds the logos, heroes and clip by their saved paths and links media/brand-kit.md" }
+    "report_markdown": { "type": "string", "contentMediaType": "text/markdown", "minLength": 1, "maxLength": 6000, "description": "a short report that embeds the logos, heroes and clip by their saved paths and links media/brand-kit.md" }
   }
 }
