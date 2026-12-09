@@ -160,8 +160,10 @@ test("Install in Chrome: an older saved address waits for the reader's pick, whi
     await run(`document.querySelector("[data-install]").click()`);
     assert.deepEqual(await state(), { button: "Install on your AgentRun", dialog: true, field: "", focus: "hosted", opened: [], saved: null, old: null });
     assert.equal(await run(`document.querySelector("[data-install-hosted]").textContent`), "Install on AgentRun Cloud");
-    // Cloud's address typed into the field is taken like any other: Cloud's own install screen decides what it installs.
-    await run(`document.querySelector("#ar-address").value = "console.agentrun.ai"`);
+    // Cloud's address typed into the field and submitted with Enter is taken like any other: Cloud's own install screen
+    // decides what it installs. The field has focus, so Enter submits the form rather than pressing Cloud's button.
+    await run(`const f = document.querySelector("#ar-address"); f.focus(); f.value = "console.agentrun.ai"`);
+    assert.equal((await state()).focus, "ar-address");
     await chrome.key("Enter", "Enter", 13);
     await closed();
     assert.deepEqual(await state(), { button: "Install on console.agentrun.ai", dialog: false, field: "console.agentrun.ai", focus: "install", opened: [installUrl(HOSTED_CONSOLE)], saved: HOSTED_CONSOLE, old: null });
