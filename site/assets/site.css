@@ -203,7 +203,7 @@ dialog[data-install-dialog] p { font-family: var(--font-sans); font-size: 15px; 
 dialog[data-install-dialog] .meta { font-family: var(--font-mono); font-size: 11px; margin: 16px 0 0; }
 dialog[data-install-dialog] input { max-width: none; }
 dialog[data-install-dialog] .row { margin-top: 12px; gap: 8px; }
-/* The hosted console's note belongs to its button, apart from the own-address field below it. */
+/* AgentRun Cloud's note belongs to its button, apart from the own-address field below it. */
 dialog[data-install-dialog] .hosted-note { margin: 8px 0 24px; }
 
 /* content */

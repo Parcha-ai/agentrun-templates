@@ -35,11 +35,6 @@ one does.
 - `site/proven-live.json` (`{"<template>": "YYYY-MM-DD"}`) lists the templates someone has run against real accounts.
   A listed template shows a shield logo whose line says against which accounts and when. A template whose tools come
   through Composio and that isn't listed says "Integration not yet proven live" on its page. A name not in the index fails the build.
-- `site/hosted-console.json` (`["<template>", ...]`) lists the templates AgentRun's hosted console installs: the
-  packages Parcha-ai/parcha pins in `parcha-backend/docker/agentrun-server/marketplace-templates.json`. Change the two
-  together. The hosted console installs a listed template only from the commit that file pins, while the page's install
-  link pins the commit the site is built from. A name not in the index, not in this repository's `templates/`, or
-  that uses GitHub fails the build.
 - The sample output is `samples/<template>/<name>/output.md` when there is one, else the `contentMediaType: text/markdown`
   field (`report_markdown`) of `samples/<template>/<name>/output.json`.
 - `samples/<template>/<name>/media/` holds the files a sample run made, with no subfolders: images (.jpg .jpeg .png
@@ -111,13 +106,11 @@ page keeps its breadcrumb; no other page has one.
 It opens `<address>/#/templates/install?src=<source>@<sha>` on the AgentRun the reader picks, and keeps the pick in
 this browser's localStorage under `agentrun.marketplace.console` (sent nowhere). The first click asks where:
 
-- A template in `site/hosted-console.json` offers AgentRun's hosted console (`console.agentrun.ai`) as one click,
-  with a field for a self-hosted address below it.
-- Every other template asks for the reader's own AgentRun and says why: the hosted console refuses a template whose
-  requirements name GitHub, and doesn't offer the rest yet. A saved hosted console doesn't open on these pages, and
-  typing it into the field is refused.
+- Every template offers AgentRun Cloud (`console.agentrun.ai`) as one click, with a field for a self-hosted address
+  below it. The site keeps no list of what Cloud installs: Cloud's install screen checks the template when it opens
+  and says whether it can install it. A saved choice of Cloud opens Cloud on every template page.
 - An address saved under the older key `agentrun.marketplace.address` opens nothing by itself. It fills the field,
-  so the reader confirms it or picks the hosted console, and that choice replaces it.
+  so the reader confirms it or picks AgentRun Cloud, and that choice replaces it.
 
 Addresses without a scheme use HTTPS, except loopback addresses such as `localhost:7340` and `127.0.0.1:7340`,
 which use HTTP. Explicit HTTP or HTTPS is preserved. Use **Change address** to pick again.

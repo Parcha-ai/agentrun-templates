@@ -2,7 +2,7 @@
 // Install opens the reader's AgentRun, and Copy copies the CLI line.
 const addressModule = new URL("./install-address.js", import.meta.url);
 addressModule.search = new URL(import.meta.url).search;
-const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallAddress, savedInstallAddress, templateInstallUrl } = await import(addressModule);
+const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallAddress, templateInstallUrl } = await import(addressModule);
 
 (() => {
   "use strict";
@@ -72,11 +72,11 @@ const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallA
     const form = dialog.querySelector("[data-install-form]");
     const input = dialog.querySelector("input[name=address]");
     const error = dialog.querySelector("[data-install-error]");
-    // The page offers the hosted console only for a template it installs (site/hosted-console.json).
+    // AgentRun Cloud's button. Every template page has one; Cloud's install screen says whether it can install it.
     const hosted = dialog.querySelector("[data-install-hosted]");
     const src = button.dataset.install;
     let opener = null;
-    const current = () => installChoice(storage, !!hosted).open;
+    const current = () => installChoice(storage).open;
     const show = () => {
       const a = current();
       forget.hidden = !a;
@@ -104,10 +104,10 @@ const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallA
       opener = from;
       error.textContent = "";
       input.removeAttribute("aria-invalid");
-      input.value = installChoice(storage, !!hosted).prefill;
+      input.value = installChoice(storage).prefill;
       dialog.showModal();
       // The suggested choice takes focus, unless the reader already has an address of their own to confirm.
-      (hosted && !input.value ? hosted : input).focus();
+      (input.value ? input : hosted).focus();
     };
     button.hidden = false;
     show();
@@ -117,19 +117,15 @@ const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallA
       ask(button);
     });
     forget.addEventListener("click", () => ask(forget));
-    hosted?.addEventListener("click", () => {
+    hosted.addEventListener("click", () => {
       dialog.close();
       choose(HOSTED_CONSOLE);
     });
     form.addEventListener("submit", (e) => {
       const a = normalizeInstallAddress(input.value);
-      // Typed in by hand, the hosted console still can't install a template it doesn't offer.
-      const refused = a && !savedInstallAddress(a, !!hosted);
-      if (!a || refused) {
+      if (!a) {
         e.preventDefault();
-        error.textContent = refused
-          ? "AgentRun's hosted console can't install this template. Type the address of your own AgentRun."
-          : "That is not an address. Type the one you open your AgentRun at, like agentrun.example.com.";
+        error.textContent = "That is not an address. Type the one you open your AgentRun at, like agentrun.example.com.";
         input.setAttribute("aria-invalid", "true");
         input.focus();
         return;

@@ -236,12 +236,6 @@ export function requirements(pkg) {
   return out;
 }
 
-/** Whether anything the template requires or can use is GitHub, read as AgentRun's hosted console reads a listing's
- *  needs: it refuses a template whose needs name GitHub, required or optional. */
-export function usesGithub(pkg) {
-  return requirements(pkg).some((r) => /\bgithub\b/i.test(r.text));
-}
-
 /** A model id's own name, from its last part: "openrouter/inclusionai/ling-3.2-flash:free" is "Ling 3.2 Flash". */
 function modelName(id) {
   // "gemma-4-31b-it:free" reads "Gemma 4 31B": the size as its maker writes it (an active size too, "a55b" is A55B),
