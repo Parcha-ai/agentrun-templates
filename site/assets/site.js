@@ -75,6 +75,7 @@ const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallA
     // The page offers the hosted console only for a template it installs (site/hosted-console.json).
     const hosted = dialog.querySelector("[data-install-hosted]");
     const src = button.dataset.install;
+    const unpicked = button.textContent;
     let opener = null;
     const current = () => installChoice(storage, !!hosted).open;
     const show = () => {
@@ -84,7 +85,7 @@ const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallA
       // Once the address is known the button says where it goes.
       let host = "";
       try { host = a ? new URL(a).host : ""; } catch { host = ""; }
-      button.textContent = host ? `Install on ${host}` : "Install on your AgentRun";
+      button.textContent = a === HOSTED_CONSOLE ? "Install on AgentRun Cloud" : host ? `Install on ${host}` : unpicked;
     };
     const go = (address) => {
       const href = templateInstallUrl(address, src);
@@ -128,7 +129,7 @@ const { HOSTED_CONSOLE, installChoice, normalizeInstallAddress, rememberInstallA
       if (!a || refused) {
         e.preventDefault();
         error.textContent = refused
-          ? "AgentRun's hosted console can't install this template. Type the address of your own AgentRun."
+          ? "AgentRun Cloud has no one-click install for this template. Type the address of your own AgentRun."
           : "That is not an address. Type the one you open your AgentRun at, like agentrun.example.com.";
         input.setAttribute("aria-invalid", "true");
         input.focus();

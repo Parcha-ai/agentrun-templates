@@ -1,7 +1,7 @@
 // The pages: each is real HTML a crawler reads (no client-side rendering), plus a Markdown twin with the same content.
 
 import { marketingHeader, marketingOnboarding } from "./header.mjs";
-import { CATEGORY_TEXT, computerWords, factsShort, isFree, isTriggered, keyWords, mcpWords, modelChoices, modelWords, requirements, testedLine, triggerLines, typeWords, unprovenWords, usesGithub } from "./describe.mjs";
+import { CATEGORY_TEXT, computerWords, factsShort, isFree, isTriggered, keyWords, mcpWords, modelChoices, modelWords, requirements, testedLine, triggerLines, typeWords, unprovenWords } from "./describe.mjs";
 import { HOSTED_CONSOLE, templateInstallUrl } from "../assets/install-address.js";
 import { absoluteMediaLinks, markdownToHtml, mediaPlayer } from "./markdown.mjs";
 import { clip, html, mdCode, mdText, plural, raw, upperFirst } from "./util.mjs";
@@ -363,12 +363,8 @@ function sampleSection(pkg) {
 
 const HOSTED_HOST = new URL(HOSTED_CONSOLE).host;
 
-/** Why AgentRun's hosted console can't install a template, said where its page asks for the reader's own AgentRun. */
-function hostedRefusal(pkg) {
-  return usesGithub(pkg)
-    ? `AgentRun's hosted console can't install templates that use GitHub, so this one needs your own AgentRun.`
-    : `AgentRun's hosted console doesn't offer this template yet, so it needs your own AgentRun.`;
-}
+/** Said where a page asks for the reader's own AgentRun. It speaks of one click alone: Cloud also takes uploads. */
+const NO_CLOUD_INSTALL = "AgentRun Cloud has no one-click install for this template.";
 
 function installPrompt(pkg) {
   return [
@@ -409,7 +405,7 @@ ${crumbNav(trail)}
   ${pkg.guide ? html`<p class="guide"><a href="${pkg.guide}">The setup guide</a> walks you through it step by step.</p>` : ""}
   ${unprovenWords(pkg) ? html`<p class="unproven">${unprovenWords(pkg)}</p>` : ""}
   <div class="install-actions">
-    <button type="button" class="btn btn-solid" data-install="${pkg.installSource}" hidden>Install on your AgentRun</button>
+    <button type="button" class="btn btn-solid" data-install="${pkg.installSource}" hidden>${pkg.onHostedConsole ? "Install" : "Install on your AgentRun"}</button>
     <div class="agent-onboarding template-onboarding" data-template-onboarding>
       <button type="button" class="btn template-prompt-trigger" data-template-picker aria-haspopup="menu" aria-expanded="false" aria-controls="template-agent-menu" hidden>Install with your agent <span aria-hidden="true">⌄</span></button>
       <div class="agent-menu template-agent-menu" id="template-agent-menu" role="menu" aria-label="Choose your agent" hidden></div>
@@ -429,10 +425,10 @@ ${crumbNav(trail)}
   <form method="dialog" data-install-form novalidate>
     ${pkg.onHostedConsole ? html`<h2 id="ask-title" class="caps section-label">Where to install</h2>
     <p>The page opens this template's install screen on the AgentRun you pick. This browser remembers your pick, and it is sent nowhere else.</p>
-    <p class="row"><button type="button" class="btn btn-solid" data-install-hosted>Use AgentRun's hosted console</button></p>
+    <p class="row"><button type="button" class="btn btn-solid" data-install-hosted>Install on AgentRun Cloud</button></p>
     <p class="meta hosted-note">Opens ${HOSTED_HOST}.</p>
     <label class="caps" for="ar-address">Or your own AgentRun's address</label>` : html`<h2 id="ask-title" class="caps section-label">Your AgentRun address</h2>
-    <p>${hostedRefusal(pkg)} The page opens your AgentRun's install screen for this template. This browser remembers the address, and it is sent nowhere else.</p>
+    <p>${NO_CLOUD_INSTALL} The page opens your own AgentRun's install screen for this template. This browser remembers the address, and it is sent nowhere else.</p>
     <label class="caps" for="ar-address">Address</label>`}
     <input id="ar-address" name="address" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="agentrun.example.com" autocomplete="url" aria-describedby="ar-address-error">
     <p class="error" id="ar-address-error" role="alert" data-install-error></p>
@@ -589,7 +585,7 @@ function templateMd(site, pkg, { keys, triggers, cli, stats }) {
     "",
     `Or open \`<your AgentRun address>/#/templates/install?src=${encodeURIComponent(pkg.installSource)}\`. Pinned to commit ${pkg.sha}.`,
     "",
-    pkg.onHostedConsole ? `On AgentRun's hosted console: <${templateInstallUrl(HOSTED_CONSOLE, pkg.installSource)}>` : hostedRefusal(pkg),
+    pkg.onHostedConsole ? `On AgentRun Cloud: <${templateInstallUrl(HOSTED_CONSOLE, pkg.installSource)}>` : NO_CLOUD_INSTALL,
     "",
     "### Install with your agent",
     "",

@@ -1,0 +1,39 @@
+# Checks that site/hosted-console.json, the templates whose pages offer AgentRun Cloud, matches what production Cloud
+# installs (scripts/check-cloud-templates.mjs). Daily, by hand, and on every pull request, so a list that fell behind
+# shows on the next one. Not a required check: Cloud being down, or ahead of this list, must not hold up other work.
+#
+# The live step needs the repository secret AGENTRUN_API_KEY: an AgentRun Cloud key with only the research:read scope,
+# from a workspace with no runs of its own. Without it a scheduled or manual run fails with "AGENTRUN_API_KEY is not
+# set", and a pull request passes with a warning. A pull request from a fork gets no secrets, so there only the tests run.
+name: cloud-check
+
+on:
+  schedule:
+    - cron: "47 6 * * *"
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cloud-templates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node --test scripts/test/check-cloud-templates.test.mjs
+      - name: The list matches AgentRun Cloud
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        # Until the secret is set, a pull request says so and passes; a scheduled or manual run fails.
+        run: |
+          if [ -z "$AGENTRUN_API_KEY" ] && [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            echo "::warning::AGENTRUN_API_KEY is not set, so the list was not compared with AgentRun Cloud"
+            exit 0
+          fi
+          node scripts/check-cloud-templates.mjs
+        env:
+          AGENTRUN_API_KEY: ${{ secrets.AGENTRUN_API_KEY }}

@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -107,13 +107,8 @@ test("Install in Chrome: an older saved address waits for the reader's pick, whi
   const profile = mkdtempSync(join(tmpdir(), "site-chrome-"));
   let server, chrome;
   try {
-    // The fixture template without its optional GitHub tools, listed as one the hosted console installs.
+    // The fixture template, listed as one AgentRun Cloud installs.
     cpSync(fixture, root, { recursive: true });
-    const manifest = join(root, "templates", "sample-watch", "agent.md");
-    const text = readFileSync(manifest, "utf8");
-    const noGithub = text.replace(/^mcp:\n(?: {2}.*\n)+/m, "");
-    assert.notEqual(noGithub, text, "the fixture has an mcp list to drop");
-    writeFileSync(manifest, noGithub);
     mkdirSync(join(root, "site"));
     writeFileSync(join(root, "site", "hosted-console.json"), JSON.stringify(["sample-watch"]));
     await build({ root, out, sha: SHA, offline: true, cacheDir: cache, log: () => {} });
@@ -139,18 +134,18 @@ test("Install in Chrome: an older saved address waits for the reader's pick, whi
     await chrome.open(url);
     await run(`localStorage.clear(); localStorage.setItem("agentrun.marketplace.address", "console.agentrun.com")`);
     await chrome.open(url);
-    assert.deepEqual(await state(), { button: "Install on your AgentRun", dialog: false, field: "", focus: "BODY", opened: [], saved: null, old: "console.agentrun.com" });
+    assert.deepEqual(await state(), { button: "Install", dialog: false, field: "", focus: "BODY", opened: [], saved: null, old: "console.agentrun.com" });
     // Install asks first: the old address fills the field and has focus; nothing opens.
     await run(`document.querySelector("[data-install]").click()`);
-    assert.deepEqual(await state(), { button: "Install on your AgentRun", dialog: true, field: "https://console.agentrun.com", focus: "ar-address", opened: [], saved: null, old: "console.agentrun.com" });
+    assert.deepEqual(await state(), { button: "Install", dialog: true, field: "https://console.agentrun.com", focus: "ar-address", opened: [], saved: null, old: "console.agentrun.com" });
     // The reader picks the hosted console: it opens with the page's pinned source, is kept, and the old key is gone.
     await run(`document.querySelector("[data-install-hosted]").click()`);
     await closed();
-    assert.deepEqual(await state(), { button: "Install on console.agentrun.ai", dialog: false, field: "https://console.agentrun.com", focus: "install", opened: [installUrl(HOSTED_CONSOLE)], saved: HOSTED_CONSOLE, old: null });
+    assert.deepEqual(await state(), { button: "Install on AgentRun Cloud", dialog: false, field: "https://console.agentrun.com", focus: "install", opened: [installUrl(HOSTED_CONSOLE)], saved: HOSTED_CONSOLE, old: null });
     // From then on Install opens it directly, after a reload too.
     await chrome.open(url);
     await run(`document.querySelector("[data-install]").click()`);
-    assert.deepEqual(await state(), { button: "Install on console.agentrun.ai", dialog: false, field: "", focus: "BODY", opened: [installUrl(HOSTED_CONSOLE)], saved: HOSTED_CONSOLE, old: null });
+    assert.deepEqual(await state(), { button: "Install on AgentRun Cloud", dialog: false, field: "", focus: "BODY", opened: [installUrl(HOSTED_CONSOLE)], saved: HOSTED_CONSOLE, old: null });
 
     // A reader who confirms their own address with Enter: the typed address opens, not the hosted console.
     await run(`localStorage.clear(); localStorage.setItem("agentrun.marketplace.address", "localhost:7340")`);
@@ -165,7 +160,7 @@ test("Install in Chrome: an older saved address waits for the reader's pick, whi
     await run(`localStorage.clear()`);
     await chrome.open(url);
     await run(`document.querySelector("[data-install]").click()`);
-    assert.deepEqual(await state(), { button: "Install on your AgentRun", dialog: true, field: "", focus: "hosted", opened: [], saved: null, old: null });
+    assert.deepEqual(await state(), { button: "Install", dialog: true, field: "", focus: "hosted", opened: [], saved: null, old: null });
   } finally {
     await chrome?.close();
     if (server) await new Promise((ok) => server.close(ok));

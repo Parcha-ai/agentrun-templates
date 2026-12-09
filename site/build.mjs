@@ -11,10 +11,11 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { GitHub } from "./lib/github.mjs";
 import { loadPackage, readIndex, SiteError } from "./lib/packages.mjs";
-import { CATEGORY_TEXT, isFree, isTriggered, requirements, usesGithub } from "./lib/describe.mjs";
+import { CATEGORY_TEXT, isFree, isTriggered, requirements } from "./lib/describe.mjs";
 import { categoryPage, freePage, homePage, layout, listPage, notFoundPage, SITE_NAME, ollamaPage, templatePage, triggersPage } from "./lib/pages.mjs";
 import { checkWebsite } from "./sync-website.mjs";
 import { mdText } from "./lib/util.mjs";
+import { cloudAppsNotOffered, composioApps } from "./lib/cloud.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** Self-host the website's typefaces and the weights this site uses. */
@@ -50,17 +51,18 @@ export async function build(options = {}) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) throw new SiteError(`site/proven-live.json: ${name} needs the date it was proven, as YYYY-MM-DD`);
   }
   for (const pkg of packages) pkg.provenLive = proven[pkg.name] ?? null;
-  // site/hosted-console.json: ["<template>", ...], the templates AgentRun's hosted console installs, the packages
-  // Parcha-ai/parcha pins in parcha-backend/docker/agentrun-server/marketplace-templates.json. Their Install dialog
-  // offers that console; every other template asks for the reader's own AgentRun.
+  // site/hosted-console.json: ["<template>", ...], the templates AgentRun Cloud installs in one click, as Cloud itself
+  // answers (scripts/check-cloud-templates.mjs). Their Install dialog offers Cloud; every other template asks for the
+  // reader's own AgentRun.
   const hostedFile = join(root, "site", "hosted-console.json");
   const hosted = existsSync(hostedFile) ? JSON.parse(readFileSync(hostedFile, "utf8")) : [];
   if (!Array.isArray(hosted)) throw new SiteError("site/hosted-console.json: a list of template names");
+  const notOffered = cloudAppsNotOffered(root);
   for (const name of hosted) {
     const pkg = packages.find((p) => p.name === name);
     if (!pkg) throw new SiteError(`site/hosted-console.json names ${name}, which is not in the index`);
-    if (!pkg.local) throw new SiteError(`site/hosted-console.json names ${name}, which is not in this repository's templates/: the hosted console installs only those`);
-    if (usesGithub(pkg)) throw new SiteError(`site/hosted-console.json names ${name}, which uses GitHub: the hosted console refuses it`);
+    const app = composioApps(pkg).find((a) => notOffered.includes(a));
+    if (app) throw new SiteError(`site/hosted-console.json names ${name}, which uses ${app}: AgentRun Cloud doesn't offer that app yet (site/cloud-apps-not-offered.json)`);
   }
   for (const pkg of packages) pkg.onHostedConsole = hosted.includes(pkg.name);
   const stats = new Map();
