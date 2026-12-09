@@ -205,8 +205,9 @@ export function requirements(pkg) {
     const name = mcpName(n);
     if (n.source === "github") return { id: "github-app", logo: "logo-github.svg", what: "GitHub", how: "the AgentRun GitHub App" };
     if (n.source === "composio") return { id: `composio-${n.toolkit}`, logo: toolkitLogo(n.toolkit), what: name, how: "Composio" };
-    // fal is paid per job on the owner's own account: the page says so where it says what the template needs.
-    if (n.source === "url" && n.toolkit === "fal") return { id: "mcp-fal", logo: "logo-plug.svg", what: "your fal.ai key", how: "the fal MCP server; fal bills your account for each image, voice and clip" };
+    // fal is paid per job: as run spend on AgentRun Cloud, which needs no key, or on a self-hosted owner's own account.
+    // Cloud's Marketplace page shows this line too, so it says both. A console cuts a need at 200 characters.
+    if (n.source === "url" && n.toolkit === "fal") return { id: "mcp-fal", logo: "logo-plug.svg", what: "fal.ai", how: "its MCP server. AgentRun Cloud: no fal key needed, billed as run spend. Self-hosted: your own fal key, billed by fal" };
     if (n.source === "url" && URL_NAMES[n.toolkit]) return { id: `mcp-${n.toolkit}`, logo: toolkitLogo(n.toolkit), what: name, how: "its own MCP server" };
     return { id: `mcp-${n.server ?? n.toolkit ?? "server"}`, logo: "logo-plug.svg", what: `the ${name}`, how: null };
   };

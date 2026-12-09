@@ -159,9 +159,9 @@ test("a template's requirements come from its package (tools, MCP toolkits, trig
     ["logo-web.svg", "Starts from a public feed it checks"],
     ["logo-plug.svg", "Can use Parallel Search, through its own MCP server (optional)"],
   ]);
-  // fal: the owner's key, and who bills each job.
+  // fal: who needs a key and who bills each job, on AgentRun Cloud and self-hosted.
   assert.deepEqual(requirements({ tools: [], mcp: [{ source: "url", toolkit: "fal", required: true }], triggers: [] }).map((r) => [r.logo, r.text]), [
-    ["logo-plug.svg", "Requires your fal.ai key, through the fal MCP server; fal bills your account for each image, voice and clip"],
+    ["logo-plug.svg", "Requires fal.ai, through its MCP server. AgentRun Cloud: no fal key needed, billed as run spend. Self-hosted: your own fal key, billed by fal"],
   ]);
 });
 

@@ -2,7 +2,7 @@
 name: photo-shoot
 display_name: Product photo shoot
 version: 0.1.0
-description: "Give it one photo of your own product and get a lifestyle shoot in the run's files: up to 10 scenes written for your product and made on fal.ai with Nano Banana Pro edit, each one told to keep the product, its label, logo, text, shape and colors exactly as in your photo. It looks at the shots, picks the best 3 with a line on why, and remakes each for ads at 1:1, 4:5, 9:16 and 16:9 (16:9 is the link-ad size: the model has no 1.91:1). On request it adds a 5-second clip of the best shot (Kling 2.5 Turbo). It prices the plan before it spends and says the cost; a plan over a ceiling you set (max_fal_usd) is refused. Then it puts your photo on fal once (a free upload) and makes every shot from that copy; if fal can't read your link, it stops before any paid job. The default shoot, 10 shots and 12 ad images, costs about $3.30 of fal (22 images at $0.15); the clip adds $0.35. Needs your fal key, added as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead)."
+description: "Give it one photo of your own product and get a lifestyle shoot in the run's files: up to 10 scenes written for your product and made on fal.ai with Nano Banana Pro edit, each one told to keep the product, its label, logo, text, shape and colors exactly as in your photo. It looks at the shots, picks the best 3 with a line on why, and remakes each for ads at 1:1, 4:5, 9:16 and 16:9 (16:9 is the link-ad size: the model has no 1.91:1). On request it adds a 5-second clip of the best shot (Kling 2.5 Turbo). It prices the plan before it spends and says the cost; a plan over a ceiling you set (max_fal_usd) is refused. Then it puts your photo on fal once (a free upload) and makes every shot from that copy; if fal can't read your link, it stops before any paid job. The default shoot, 10 shots and 12 ad images, costs about $3.30 of fal (22 images at $0.15); the clip adds $0.35. Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates."
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -17,7 +17,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, upload_file, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Puts your photo on fal once (a free upload), then makes the shots, ad sizes and clip with the fal key this server keeps: the agent never sees it. Held to two models. About $3.30 a run by default, billed to your fal account, or on hosted AgentRun as run spend; reads are free."
+    reason: "Puts your photo on fal once (a free upload), then makes the shots, ad sizes and clip with the fal key this server keeps: the agent never sees it. Held to two models. About $3.30 a run by default with your own fal key; on AgentRun Cloud, run spend at its rates; reads are free."
     allow: [get_pricing, get_model_schema, upload_file, wait_for_jobs, get_submission, run_model]
     # The two models of the shoot, whatever the agent asks for: one of these or the call is refused.
     # upload_file from a public URL only: no base64, no signed upload, no extra field (null: the argument left out).
@@ -31,7 +31,7 @@ inputs:
   shots: { type: integer, required: false, minimum: 4, maximum: 10, default: 10, title: "Shots", description: "How many lifestyle scenes to make, 4 to 10. Each is one image at $0.15." }
   ad_sizes: { type: boolean, required: false, default: true, title: "Ad sizes", description: "Remake the best 3 shots at 1:1, 4:5, 9:16 and 16:9 for ads: 12 images, $1.80." }
   hero_clip: { type: boolean, required: false, default: false, title: "Hero clip", description: "Add a 5-second clip of the best shot with a slow camera move: $0.35." }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional, and empty by default: nothing is refused for price. The run prices the whole plan before anything is paid and says what it will cost: the default shoot about $3.30, with the clip $3.65. Set a ceiling and a plan over it is refused before any paid call; nothing at or under it is." }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional, and empty by default: nothing is refused for price. The run prices the whole plan before anything is paid and says what it will cost: the default shoot about $3.30, with the clip $3.65. Set a ceiling and a plan over it is refused before any paid call; nothing at or under it is. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run, never a normal one. What a run costs is the
 # plan's fal price (said up front) plus the model's share.
 budget: { per_run_usd: 1000 }

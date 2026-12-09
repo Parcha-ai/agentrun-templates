@@ -2,7 +2,7 @@
 name: news-show
 display_name: "News show: ${parameters.show_name}"
 version: 0.1.0
-description: "A 90 second daily news show on your beat, presented by a fictional AI anchor. Each show reads your feeds (or searches your topic), picks three stories it has not shown before and writes a fixed-format script: cold open, headlines, three stories, closing. ElevenLabs v3 voices it and VEED Fabric makes the anchor speak, on fal.ai; the show is built and rendered with HyperFrames in its sandbox, with each source's own figures and quotes, chyrons and captions. It says it is AI-generated on screen from the first frame and aloud in its first sentences. The anchor is your own image or a generated made-up person, never a real one. It prices the show before any paid call: about $3 of fal on the full plan. A show over a ceiling you set is refused before anything is paid. The daily schedule is off until you turn on daily. Needs a sandbox with Chrome, FFmpeg and the HyperFrames CLI, and your fal key as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead)."
+description: "A 90 second daily news show on your beat, presented by a fictional AI anchor. Each show reads your feeds (or searches your topic), picks three stories it has not shown before and writes a fixed-format script: cold open, headlines, three stories, closing. ElevenLabs v3 voices it and VEED Fabric makes the anchor speak, on fal.ai; the show is built and rendered with HyperFrames in its sandbox, with each source's own figures and quotes, chyrons and captions. It says it is AI-generated on screen from the first frame and aloud in its first sentences. The anchor is your own image or a generated made-up person, never a real one. It prices the show before any paid call: about $3 of fal on the full plan. A show over a ceiling you set is refused before anything is paid. The daily schedule is off until you turn on daily. Needs a sandbox with Chrome, FFmpeg and the HyperFrames CLI. Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates."
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -23,7 +23,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Makes the anchor's still, the nine voices and its lip-synced clips on fal.ai with the fal key this server keeps. Held to Nano Banana Pro, ElevenLabs v3 and VEED Fabric. About $3 a show, billed to your fal account, or on hosted AgentRun as run spend. Rendered in the sandbox."
+    reason: "Makes the anchor's still, the nine voices and its lip-synced clips on fal.ai with the fal key this server keeps. Held to Nano Banana Pro, ElevenLabs v3 and VEED Fabric. About $3 a show with your own fal key; on AgentRun Cloud, run spend at its rates. Rendered in the sandbox."
     allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
     # run_model is held to three paid endpoints: a run can reach no other model, and nothing composes the show on fal.
     pin:
@@ -36,7 +36,7 @@ parameters:
   anchor_look: { type: string, required: false, maxLength: 300, default: "a woman in her thirties with short dark hair and a navy jacket", description: "how the generated anchor looks: age range, hair, clothing. Always a made-up person: a request to resemble a real one is declined. Unused when anchor_image_url is set" }
   voice: { type: string, enum: [Rachel, Aria, Sarah, Laura, Charlotte, Alice, Matilda, Jessica, Lily, Roger, Charlie, George, Callum, River, Liam, Will, Eric, Chris, Brian, Daniel, Bill], default: Aria, required: false, description: "the anchor's ElevenLabs voice, by name" }
   show_name: { type: string, pattern: "^[^\\n]{2,40}$", default: "The Daily Desk", required: false, description: "the show's name, said in the cold open and shown on screen" }
-  max_fal_usd: { type: number, minimum: 0, required: false, description: "optional: your own ceiling on fal per show. Empty: no ceiling, nothing is refused for price. Set one and a show whose plan costs more is refused before any paid call. The full plan is about $3, short about $1.65, voice-only about $0.14" }
+  max_fal_usd: { type: number, minimum: 0, required: false, description: "optional: your own ceiling on fal per show. Empty: no ceiling, nothing is refused for price. Set one and a show whose plan costs more is refused before any paid call. The full plan is about $3, short about $1.65, voice-only about $0.14. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it" }
   plan: { type: string, enum: [full, short, voice-only], default: full, required: false, description: "how much of the anchor is animated: full (the cold open, the three leads and the closing, about $3), short (the cold open and the closing, about $1.65) or voice-only (no anchor clip and no still, about $0.14)" }
   daily: { type: boolean, default: false, required: false, description: "make a show every day on the schedule below, about $3 of fal a day. Off (the default): a show only when you start a run" }
   cron: { type: string, format: cron, default: "0 7 * * *", required: false, description: "when the show is made, as a cron line: 07:00 every day unless you set it" }
@@ -45,7 +45,7 @@ inputs:
   topic: { type: string, required: false, minLength: 2, maxLength: 120, title: "Topic", description: "This show's beat. Blank: the agent's topic." }
   urls: { type: array, required: false, items: { type: string, format: uri, maxLength: 500 }, title: "Feeds or pages", description: "Read first, at most five. Blank: the agent's. Their text goes to fal and its model providers only as the scripts written from it." }
   anchor_image_url: { type: string, format: uri, required: false, maxLength: 2000, title: "Anchor image", description: "A public image of your own anchor. Blank: the agent's, else a generated made-up anchor." }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional. Blank: the agent's (none unless set). Set one and a show whose plan costs more is refused before any paid call. A full show is about $3." }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional. Blank: the agent's (none unless set). Set one and a show whose plan costs more is refused before any paid call. A full show is about $3. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
   plan: { type: string, required: false, enum: [full, short, voice-only], title: "Plan", description: "How much of the anchor is animated. Blank: the agent's (full unless set)." }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run. What a show costs is its plan's price on fal
 # (about $3 on the full plan) plus the model's share of a research, nine scripts and a nine-scene film; a ceiling of

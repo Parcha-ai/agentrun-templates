@@ -2,7 +2,7 @@
 name: release-film
 display_name: "Release film: ${parameters.owner}/${parameters.repo}"
 version: 0.1.0
-description: Turns a GitHub release into a 30 second launch film. It reads the release notes, writes a story (a hook, three or four beats, a call to action) and a storyboard, voices it on ElevenLabs v3 with a music bed from ElevenLabs Music on fal.ai, then builds and renders the film itself with HyperFrames (HTML rendered to video) in its sandbox, with kinetic type made from the release's own words, its screenshots, cuts timed to the spoken words, and captions. You get film.mp4, the voiceover, the music, a captions file, a 1200x630 share card and the film's source folder. Run it by hand on a release, or let it film each new release from your GitHub App or the public release feed. About $0.40 of fal a film plus the model. Needs a sandbox with Chrome, FFmpeg and the HyperFrames CLI (the server's media image) and your fal key, added as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead).
+description: Turns a GitHub release into a 30 second launch film. It reads the release notes, writes a story (a hook, three or four beats, a call to action) and a storyboard, voices it on ElevenLabs v3 with a music bed from ElevenLabs Music on fal.ai, then builds and renders the film itself with HyperFrames (HTML rendered to video) in its sandbox, with kinetic type made from the release's own words, its screenshots, cuts timed to the spoken words, and captions. You get film.mp4, the voiceover, the music, a captions file, a 1200x630 share card and the film's source folder. Run it by hand on a release, or let it film each new release from your GitHub App or the public release feed. About $0.40 of fal a film plus the model. Needs a sandbox with Chrome, FFmpeg and the HyperFrames CLI (the server's media image). Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates.
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -23,7 +23,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Makes the voiceover and the music bed on fal.ai with the fal key this server keeps. Held to ElevenLabs v3 and ElevenLabs Music. About $0.40 a film, billed to your fal account, or on hosted AgentRun as run spend. The film itself renders in the sandbox, never on fal."
+    reason: "Makes the voiceover and the music bed on fal.ai with the fal key this server keeps. Held to ElevenLabs v3 and ElevenLabs Music. About $0.40 a film with your own fal key; on AgentRun Cloud, run spend at its rates. The film itself renders in the sandbox, never on fal."
     allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
     # run_model is held to two paid endpoints: a run can reach no other model, and nothing composes the film on fal.
     pin:
@@ -40,7 +40,7 @@ inputs:
   tone: { type: string, required: false, enum: [confident, playful, calm, bold], default: confident, title: "Tone", description: "How the voice, the cuts and the music feel" }
   aspect: { type: string, required: false, enum: ["16:9", "1:1", "9:16"], default: "16:9", title: "Aspect", description: "16:9 (1920x1080) for a page or a talk, 1:1 (1080x1080) for a feed, 9:16 (1080x1920) for stories and shorts" }
   voice: { type: string, required: false, enum: [Rachel, Aria, Sarah, Laura, Charlotte, Alice, Matilda, Jessica, Lily, Roger, Charlie, George, Callum, River, Liam, Will, Eric, Chris, Brian, Daniel, Bill], default: Aria, title: "Voice", description: "An ElevenLabs voice by name" }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your fal ceiling (USD)", description: "Optional, and no ceiling when left empty. The run always prices its plan first (the voiceover, a second shorter voiceover held in reserve, and the music) and says what it will cost on fal. Set a ceiling and a plan over it is refused before any paid call. A film is about $0.40." }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your fal ceiling (USD)", description: "Optional, and no ceiling when left empty. The run always prices its plan first (the voiceover, a second shorter voiceover held in reserve, and the music) and says what it will cost on fal. Set a ceiling and a plan over it is refused before any paid call. A film is about $0.40. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run, never an ordinary one. A film is about $0.40 of
 # fal plus the model's share.
 budget: { per_run_usd: 1000 }

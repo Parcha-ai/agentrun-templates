@@ -2,7 +2,7 @@
 name: music-video
 display_name: Music video
 version: 0.1.0
-description: "Give it a public link to a song you own or have licensed, and get a music video cut to its beat: up to 90 seconds of the song (60 by default), its loudest stretch or from a second you choose, in 16:9 or 9:16. A script finds the beats and bar lines in the song and cuts every shot on a bar line. The lyrics are transcribed on ElevenLabs and set as captions. Each shot is a still made from words on Nano Banana Pro, moved on Kling 3.0 Pro; HyperFrames cuts the film in the sandbox with the song as its only sound. A clip that fails shows its still with a slow push-in. You get film.mp4, the storyboard, the stills and clips, the lyrics as WebVTT and the source folder. A 60 second cut with 12 shots costs about $9 of fal, priced before anything is paid. Needs the media sandbox (Chrome, FFmpeg, HyperFrames) and your fal key as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead)."
+description: "Give it a public link to a song you own or have licensed, and get a music video cut to its beat: up to 90 seconds of the song (60 by default), its loudest stretch or from a second you choose, in 16:9 or 9:16. A script finds the beats and bar lines in the song and cuts every shot on a bar line. The lyrics are transcribed on ElevenLabs and set as captions. Each shot is a still made from words on Nano Banana Pro, moved on Kling 3.0 Pro; HyperFrames cuts the film in the sandbox with the song as its only sound. A clip that fails shows its still with a slow push-in. You get film.mp4, the storyboard, the stills and clips, the lyrics as WebVTT and the source folder. A 60 second cut with 12 shots costs about $9 of fal, priced before anything is paid. Needs the media sandbox (Chrome, FFmpeg, HyperFrames). Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates."
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -23,7 +23,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Transcribes the lyrics, makes the stills and clips on fal.ai with the fal key this server keeps. Held to ElevenLabs isolation and speech-to-text, Nano Banana Pro and Kling 3.0 Pro. About $9 a 60 s film, billed to your fal account, or on hosted AgentRun as run spend."
+    reason: "Transcribes the lyrics, makes the stills and clips on fal.ai with the fal key this server keeps. Held to ElevenLabs isolation and speech-to-text, Nano Banana Pro and Kling 3.0 Pro. About $9 a 60 s film with your own fal key; on AgentRun Cloud, run spend at its rates."
     allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
     # Four paid endpoints, each job on its own run_model, pinned: a run can reach no other model. submit_jobs is left
     # out: its nested requests can't be pinned. The inputs a pin can't reach (generate_audio false, resolution 1K,
@@ -38,7 +38,7 @@ inputs:
   aspect: { type: string, required: false, enum: ["16:9", "9:16"], default: "16:9", title: "Shape", description: "16:9 (1920x1080) or 9:16 (1080x1920, for phones)." }
   lyrics: { type: boolean, required: false, default: true, title: "Lyric captions", description: "Transcribe the song's words and set them on the film as captions on the beat, with a WebVTT file beside it (about $0.13 a minute of the song). Off: no transcript is paid for." }
   style: { type: string, required: false, maxLength: 300, title: "Look", description: "A look for the pictures, in a few words: risograph print, 35 mm film at dusk, cut paper. Never a real person, a brand or words in the picture: those are left out." }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional, and empty by default: nothing is refused for price. The run prices the whole plan (two spare stills included) before anything is paid and says what it will cost. Set a ceiling and a plan over it is refused before any paid call; nothing at or under it is. A 60 second film of a 3 minute song with 12 shots prices at about $10.90, about $9 billed." }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional, and empty by default: nothing is refused for price. The run prices the whole plan (two spare stills included) before anything is paid and says what it will cost. Set a ceiling and a plan over it is refused before any paid call; nothing at or under it is. A 60 second film of a 3 minute song with 12 shots prices at about $10.90, about $9 billed. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run, never a normal one. What a run costs is the
 # plan's fal price (said up front) plus the model's share.
 budget: { per_run_usd: 1000 }

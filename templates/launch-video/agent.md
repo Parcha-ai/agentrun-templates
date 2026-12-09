@@ -2,7 +2,7 @@
 name: launch-video
 display_name: Launch video
 version: 0.1.0
-description: Give it a product or release page and get a 30 or 45 second launch video in the run's files. It reads the page, writes a voiceover script that only says what the page says and a shot list of b-roll scenes, then makes the clips on Kling 2.5 Turbo, the voiceover on ElevenLabs v3 and a music bed on ElevenLabs Music, all at once on fal.ai, and cuts them together with fal's FFmpeg compose, with captions timed to the spoken words beside the video. A voiceover too long for the cut is voiced once more from a shorter script (a few cents), never cut mid-sentence. Every clip, the voice, the music and the final cut are saved. It prices the whole plan and states the cost before any paid call. A 30 second video is about $2.50 on Kling or about $1.70 on Hailuo 02 if you pick it, 45 seconds about $3.70 on Kling. A plan over a ceiling you set is refused before anything is paid. Needs your fal key, added as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead).
+description: Give it a product or release page and get a 30 or 45 second launch video in the run's files. It reads the page, writes a voiceover script that only says what the page says and a shot list of b-roll scenes, then makes the clips on Kling 2.5 Turbo, the voiceover on ElevenLabs v3 and a music bed on ElevenLabs Music, all at once on fal.ai, and cuts them together with fal's FFmpeg compose, with captions timed to the spoken words beside the video. A voiceover too long for the cut is voiced once more from a shorter script (a few cents), never cut mid-sentence. Every clip, the voice, the music and the final cut are saved. It prices the whole plan and states the cost before any paid call. A 30 second video is about $2.50 on Kling or about $1.70 on Hailuo 02 if you pick it, 45 seconds about $3.70 on Kling. A plan over a ceiling you set is refused before anything is paid. Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates.
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -17,7 +17,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Makes the clips, voice, music and cut on fal.ai with the fal key this server keeps: the agent never sees it. Held to the five models below. About $2.50 a run on the default plan, billed to your fal account, or on hosted AgentRun as run spend; reads are free."
+    reason: "Makes the clips, voice, music and cut on fal.ai with the fal key this server keeps: the agent never sees it. Held to the five models below. About $2.50 a run on the default plan with your own fal key; on AgentRun Cloud, run spend at its rates; reads are free."
     allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
     # The four generators and the cut, all on run_model: a run can't reach any other model.
     pin:
@@ -29,7 +29,7 @@ inputs:
   length: { type: integer, required: false, enum: [30, 45], default: 30, title: "Length (seconds)", description: "30: six shots of 5 s; 45: nine." }
   video_model: { type: string, required: false, enum: [kling, hailuo], default: kling, title: "Video model", description: "The model that makes the b-roll. kling: Kling 2.5 Turbo Pro, 5 s clips at 16:9 (six for 30 s, nine for 45 s), kept clear of text, logos and people by a negative prompt; about $0.35 a clip on fal. hailuo: Hailuo 02 Standard, 6 s clips at 768p (five for 30 s, eight for 45 s), no negative prompt; about $0.27 a clip on fal." }
   voice: { type: string, required: false, enum: [Rachel, Aria, Sarah, Laura, Charlotte, Alice, Matilda, Jessica, Lily, Roger, Charlie, George, Callum, River, Liam, Will, Eric, Chris, Brian, Daniel, Bill], default: Aria, title: "Voice", description: "An ElevenLabs voice by name" }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional. Leave it empty for no ceiling. Set one and the run prices its whole plan first, a second voiceover included, and refuses before any paid call when the plan costs more than you set. Kling is about $2.50 at 30 s and $3.75 at 45 s; Hailuo 02 about $1.75 and $2.75." }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional. Leave it empty for no ceiling. Set one and the run prices its whole plan first, a second voiceover included, and refuses before any paid call when the plan costs more than you set. Kling is about $2.50 at 30 s and $3.75 at 45 s; Hailuo 02 about $1.75 and $2.75. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run. What a run costs is the plan's price on fal
 # (about $2.50 to $3.80) plus the model's few cents; a ceiling of your own is max_fal_usd.
 budget: { per_run_usd: 1000 }

@@ -6,8 +6,8 @@ description: Make speech, music, transcripts and dubs with fal.ai through its MC
 # Making audio with fal
 
 fal serves text-to-speech, music and speech-to-text models behind the same queue as its image models. You reach it
-through the `fal` MCP server, which holds the owner's fal key: you never see it and never ask for it. Every generation
-bills the owner's fal account.
+through the `fal` MCP server, which holds the fal key: you never see it and never ask for it. Every generation costs the
+owner money.
 
 The calls are the same as for images: `get_pricing` and `get_model_schema` cost nothing; `run_model` bills;
 `wait_for_jobs` (a job's outcome and result, by its handles) and `get_submission` (a lost reply, by its key) follow a

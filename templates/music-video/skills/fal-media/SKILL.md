@@ -6,8 +6,8 @@ description: Make the pieces of a music video with fal.ai through its MCP server
 # Making a music video's pieces with fal
 
 fal runs hundreds of image, video and audio models behind one queue. You reach it through the `fal` MCP server. The
-server holds the owner's fal key: you never see it, never ask for it, and never need it. Every generation bills the
-owner's fal account, so make each call count.
+server holds the fal key: you never see it, never ask for it, and never need it. Every generation costs the owner
+money, so make each call count.
 
 ## The tools
 
