@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { cloudInstalls, differences, readCloud } from "../check-cloud-templates.mjs";
+import { composioApps } from "../../site/lib/cloud.mjs";
 
 const templates = [
   { name: "launch-video", here: "launch-video" },
@@ -41,4 +42,14 @@ test("the key goes to Cloud's API as a header, and follows no redirect", async (
   assert.deepEqual([asked.headers.authorization, asked.redirect], ["Bearer k", "error"]);
   await assert.rejects(readCloud(""), /AGENTRUN_API_KEY is not set/);
   await assert.rejects(readCloud("k", async () => new Response("", { status: 401 })), /answered 401/);
+});
+
+test("a template's Composio apps: its tools, required or optional, and its triggers, each once, lower case", () => {
+  assert.deepEqual(composioApps({}), []);
+  // An app named only by a trigger still counts: Cloud refuses its install like one named by tools.
+  assert.deepEqual(composioApps({ triggers: [{ source: { kind: "composio", server: "Stripe", event: "STRIPE_X" } }] }), ["stripe"]);
+  assert.deepEqual(composioApps({
+    mcp: [{ source: "composio", toolkit: "slack" }, { source: "composio", toolkit: "hubspot", required: false }, { source: "github", toolkit: "github" }],
+    triggers: [{ source: { kind: "composio", server: "slack" } }, { source: { kind: "github" } }, { source: { kind: "schedule" } }],
+  }), ["hubspot", "slack"]);
 });
