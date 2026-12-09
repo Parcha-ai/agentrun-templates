@@ -322,7 +322,12 @@ test("builds the fixture into pages that pass the checker", async () => {
       assert.match(rendered, /<script type="module" src="\/assets\/header\.js\?v=[a-f0-9]+"><\/script>/);
       assert.match(rendered, /<link rel="stylesheet" href="\/homepage\/onboarding\.css\?v=[a-f0-9]+">/);
       assert.match(rendered, /data-shared-onboarding/);
+      // The footer shows the website's logo file, not the old play mark and "agent.run()" text.
+      assert.match(rendered, /<a class="brand" href="https:\/\/agentrun\.ai\/" aria-label="AgentRun"><img class="brand-logo" src="\/homepage\/assets\/brand\/agentrun-logo\.svg" alt=""/, file);
+      assert.doesNotMatch(rendered, /brand-mark|agent\.<span/, file);
     }
+    assert.ok(existsSync(join(out, "homepage", "assets", "brand", "agentrun-logo.svg")), "the logo the header and footer show is served");
+    assert.match(readFileSync(join(out, "assets", "favicon.svg"), "utf8"), /fill="#f68712"/, "the tab icon is the orange pixel chevron");
     const listing = readFileSync(join(out, "list-your-template", "index.html"), "utf8");
     assert.match(listing, /<button[^>]*data-copy="Help me list my AgentRun template[^"]*template validate[^"]*"[^>]*hidden>Copy prompt<\/button>/, "the agent prompt has a copy button");
     assert.match(readFileSync(join(out, "list-your-template.md"), "utf8"), /## Have your agent list it[\s\S]*Help me list my AgentRun template/);

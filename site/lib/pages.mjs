@@ -11,8 +11,8 @@ const PLATFORM = "AgentRun is an open-source platform for running agents: it add
 
 // ---------- shared frame ----------
 
-// The website's product mark, used beside the footer wordmark.
-const MARK = '<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#ff8000"/><path d="M12 9l11 7-11 7z" fill="#000"/></svg>';
+// The website's logo (pixel chevron and "agentrun" wordmark), the same vendored file the shared header shows.
+const LOGO = '<img class="brand-logo" src="/homepage/assets/brand/agentrun-logo.svg" alt="" width="720" height="151" loading="lazy">';
 
 function jsonLdTag(data) {
   return raw(`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`);
@@ -62,7 +62,7 @@ ${page.body}
   <div class="wrap">
     <div class="foot-layout">
       <div class="foot-brand">
-        <a class="brand" href="https://agentrun.ai/" aria-label="AgentRun">${raw(MARK)}agent.<span class="brand-run">run</span>()</a>
+        <a class="brand" href="https://agentrun.ai/" aria-label="AgentRun">${raw(LOGO)}</a>
         <p>${PLATFORM}</p>
       </div>
       <nav class="foot-cols" aria-label="Footer">
