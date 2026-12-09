@@ -2,7 +2,7 @@
 name: brand-kit
 display_name: Brand kit from your homepage
 version: 0.1.0
-description: "For your own brand only. Give it your homepage and get a starter brand kit in the run's files: media/brand-kit.md with a five-color palette, a Google Fonts pairing, your voice in three lines and a do and don't list, plus three logo concepts and three 16:9 hero images (Ideogram 3, one hero with a headline in your page's own words) and a 5-second promo clip animated from a hero (Kling 2.5 Turbo), all made on fal.ai. Give your own logo's URL and it makes three variants of that logo instead (mono, on dark, app icon, with Nano Banana edit). It prices the whole plan before it spends and tells you up front what the run will cost on fal. A run usually costs about 53 cents of fal: 9 for the logos, 9 for the heroes, 35 for the clip. Want a ceiling? Set max_fal_usd: a plan over it is refused before any paid call. Needs your fal key, added as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead)."
+description: "For your own brand only. Give it your homepage and get a starter brand kit in the run's files: media/brand-kit.md with a five-color palette, a Google Fonts pairing, your voice in three lines and a do and don't list, plus three logo concepts and three 16:9 hero images (Ideogram 3, one hero with a headline in your page's own words) and a 5-second promo clip animated from a hero (Kling 2.5 Turbo), all made on fal.ai. Give your own logo's URL and it makes three variants of that logo instead (mono, on dark, app icon, with Nano Banana edit). It prices the whole plan before it spends and tells you up front what the run will cost on fal. A run usually costs about 53 cents of fal: 9 for the logos, 9 for the heroes, 35 for the clip. Want a ceiling? Set max_fal_usd: a plan over it is refused before any paid call. Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates."
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -17,7 +17,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Makes the logos, heroes and clip on fal.ai with the fal key this server keeps: the agent never sees it. Held to three models, so a run can't reach a costlier one. About $0.53 a run, billed to your fal account, or on hosted AgentRun as run spend; reads are free."
+    reason: "Makes the logos, heroes and clip on fal.ai with the fal key this server keeps: the agent never sees it. Held to three models, so a run can't reach a costlier one. About $0.53 a run with your own fal key; on AgentRun Cloud, run spend at its rates; reads are free."
     allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
     # The three models of the kit, whatever the agent asks for: one of these or the call is refused.
     pin:
@@ -27,7 +27,7 @@ inputs:
   url: { type: string, format: uri, title: "Your homepage", maxLength: 2000, description: "Your own brand's public homepage. Its words and colors go to fal and its models as part of the prompts.", examples: ["https://example.com"] }
   own_logo_url: { type: string, format: uri, required: false, maxLength: 2000, title: "Your logo (optional)", description: "A public PNG, JPEG or WebP of your own logo. Given, the kit makes three variants of it (mono, on dark, app icon) instead of new concepts." }
   vibe: { type: string, required: false, maxLength: 200, title: "Vibe (optional)", description: "A few words on the feel you want, such as calm and coastal, or loud and playful." }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your fal ceiling (USD, optional)", description: "Optional. Set it and a plan priced over it is refused before any paid call; nothing is refused below it. Leave it out and nothing is refused for price. The usual plan costs about $0.53." }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your fal ceiling (USD, optional)", description: "Optional. Set it and a plan priced over it is refused before any paid call; nothing is refused below it. Leave it out and nothing is refused for price. The usual plan costs about $0.53. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run, never a normal one.
 budget: { per_run_usd: 1000 }
 output: { schema: brand-kit.schema.json }

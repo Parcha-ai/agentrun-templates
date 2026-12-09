@@ -2,7 +2,7 @@
 name: localize-video
 display_name: Localize a video
 version: 0.2.0
-description: "Give it a public video with narration (up to 2 minutes) and one to five languages, and get it dubbed into each in the run's files, with captions and, when you ask, the speaker's lips matched to each dub. It reads the video's length first and prices the whole plan before anything is paid, then transcribes the voice on ElevenLabs, dubs every language at once on fal.ai and writes captions from each dub's voice. Dubbing keeps the speaker's voice: only a voice you own or an AI one. Lipsync (sync-lipsync v2, off by default) moves the face: only your own face, or an AI or stock face you have the rights to, stated in face_rights; never a celebrity, a stranger or a clip you found. A 1-minute video costs about $0.86 of fal in one language with captions, $3.78 in five, $18.78 in five with lipsync (each dub bills whole minutes). It refuses for price only over a max_fal_usd you set. Needs your fal key, added as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead)."
+description: "Give it a public video with narration (up to 2 minutes) and one to five languages, and get it dubbed into each in the run's files, with captions and, when you ask, the speaker's lips matched to each dub. It reads the video's length first and prices the whole plan before anything is paid, then transcribes the voice on ElevenLabs, dubs every language at once on fal.ai and writes captions from each dub's voice. Dubbing keeps the speaker's voice: only a voice you own or an AI one. Lipsync (sync-lipsync v2, off by default) moves the face: only your own face, or an AI or stock face you have the rights to, stated in face_rights; never a celebrity, a stranger or a clip you found. A 1-minute video costs about $0.86 of fal in one language with captions, $3.78 in five, $18.78 in five with lipsync (each dub bills whole minutes). It refuses for price only over a max_fal_usd you set. Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates."
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -17,7 +17,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Transcripts, dubs and lipsync on fal.ai with the fal key this server keeps. Held to ElevenLabs isolation, speech-to-text, dubbing and sync-lipsync v2. About $0.86 a minute a language, $3 more with lipsync, billed to your fal account, or on hosted AgentRun as run spend."
+    reason: "Transcripts, dubs and lipsync on fal.ai with the fal key this server keeps. Held to ElevenLabs isolation, speech-to-text, dubbing and sync-lipsync v2. About $0.86 a minute a language, $3 more with lipsync, on your own fal key; on AgentRun Cloud, run spend at its rates."
     allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
     # Every job runs on run_model, held to the voice tracks, transcripts, dubs and lipsyncs: a run can't reach any other
     # model (sync-lipsync v3 included).
@@ -29,7 +29,7 @@ inputs:
   captions: { type: boolean, required: false, default: true, title: "Captions", description: "Write a .vtt caption file beside each dubbed video, from a transcript of the dub's voice (about $0.13 a minute per language)." }
   lipsync: { type: boolean, required: false, default: false, title: "Lipsync", description: "Also move the speaker's lips to fit each dub, on sync-lipsync v2 (about $3 a minute per language), saved as media/lipsync-<lang>.mp4 beside the dub. Only your own face, or an AI or stock face you have the rights to: set face_rights too, or no lipsync is made." }
   face_rights: { type: string, required: false, enum: [own_face, licensed_face], title: "Whose face (for lipsync)", description: "Lipsync moves the face in the video. own_face: it is your own face. licensed_face: an AI-generated or stock face you have the rights to. Left empty, no lipsync is made. Never a celebrity, a stranger or a clip you found." }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Ceiling on fal spend (USD), optional", description: "Optional, and empty by default: then nothing is refused for price. The run prices the whole plan from the video's length before anything is paid and states that price in its answer either way. Set a ceiling and a plan over it is refused before any paid call, with its price; a plan at or under it runs as asked." }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Ceiling on fal spend (USD), optional", description: "Optional, and empty by default: then nothing is refused for price. The run prices the whole plan from the video's length before anything is paid and states that price in its answer either way. Set a ceiling and a plan over it is refused before any paid call, with its price; a plan at or under it runs as asked. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
 # The $1,000 accident guard, not a tuned price: the plan's own price is stated before anything is paid.
 budget: { per_run_usd: 1000 }
 output: { schema: localize-video.schema.json }

@@ -2,7 +2,7 @@
 name: metrics-video
 display_name: "Weekly revenue film"
 version: 0.1.0
-description: "Every Monday morning, a 45 second film of last week's revenue from your Stripe account, read through Composio. The figure, named on the film: revenue net of refunds and Stripe fees, per currency, never converted or added across currencies. The film shows the week, its days, the change on the week before (read again from Stripe, and a figure Stripe changed since is said), and refunds and disputes with their counts. A script works out every number; voice and screen say exactly those. It checks every file and what the voice says for customer data; a name it can't tell from common words can get past it. ElevenLabs v3 narrates and ElevenLabs Music scores it on fal.ai; HyperFrames renders it in the sandbox. You get film.mp4, the voiceover, music, captions and the film's source. About $0.57 of fal a film. Needs the media sandbox (Chrome, FFmpeg, HyperFrames), Stripe connected through Composio (read only), and your fal key as the fal server in Settings → MCP servers (hosted AgentRun bills fal as run spend instead)."
+description: "Every Monday morning, a 45 second film of last week's revenue from your Stripe account, read through Composio. The figure, named on the film: revenue net of refunds and Stripe fees, per currency, never converted or added across currencies. The film shows the week, its days, the change on the week before (read again from Stripe, and a figure Stripe changed since is said), and refunds and disputes with their counts. A script works out every number; voice and screen say exactly those. It checks every file and what the voice says for customer data; a name it can't tell from common words can get past it. ElevenLabs v3 narrates and ElevenLabs Music scores it on fal.ai; HyperFrames renders it. You get film.mp4, the voiceover, music, captions and the film's source. About $0.57 a film. Needs the media sandbox (Chrome, FFmpeg, HyperFrames) and Stripe through Composio (read only). Prices are fal's, with your own key (Settings → MCP servers). AgentRun Cloud needs no key and bills fal usage as run spend, at Cloud's rates."
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
@@ -42,7 +42,7 @@ mcp:
     toolkit: fal
     tools: [get_pricing, get_model_schema, run_model, wait_for_jobs, get_submission]
     required: true
-    reason: "Makes the voiceover and the music bed on fal.ai with the fal key this server keeps. Held to ElevenLabs v3 and ElevenLabs Music. About $0.57 a film, billed to your fal account, or on hosted AgentRun as run spend. The film itself renders in the sandbox, never on fal."
+    reason: "Makes the voiceover and the music bed on fal.ai with the fal key this server keeps. Held to ElevenLabs v3 and ElevenLabs Music. About $0.57 a film with your own fal key; on AgentRun Cloud, run spend at its rates. The film itself renders in the sandbox, never on fal."
     allow: [get_pricing, get_model_schema, wait_for_jobs, get_submission, run_model]
     # Two paid endpoints: a run can reach no other model, and nothing composes the film on fal.
     pin:
@@ -53,7 +53,7 @@ parameters:
   cron: { type: string, format: cron, default: "0 7 * * 1", required: false, description: "when the weekly film is made, as a cron line in the time zone (minute hour day-of-month month day-of-week): Mondays at 07:00 unless you set it. Each run films the last whole week" }
   voice: { type: string, required: false, enum: [Rachel, Aria, Sarah, Laura, Charlotte, Alice, Matilda, Jessica, Lily, Roger, Charlie, George, Callum, River, Liam, Will, Eric, Chris, Brian, Daniel, Bill], default: Aria, description: "the ElevenLabs voice that narrates the film" }
   music: { type: boolean, required: false, default: true, description: "score the film with an instrumental bed from ElevenLabs Music (about $0.45 of the $0.57); off: the voice alone" }
-  max_fal_usd: { type: number, required: false, minimum: 0, description: "your own ceiling on fal, optional: left empty, nothing is refused for price. Each run prices its plan first (the voiceover, a second shorter voiceover held in reserve, and the music) and says what it will cost on fal. Set a ceiling and a plan over it is refused before any paid call. A film is about $0.57" }
+  max_fal_usd: { type: number, required: false, minimum: 0, description: "your own ceiling on fal, optional: left empty, nothing is refused for price. Each run prices its plan first (the voiceover, a second shorter voiceover held in reserve, and the music) and says what it will cost on fal. Set a ceiling and a plan over it is refused before any paid call. A film is about $0.57. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it" }
 inputs:
   week_of: { type: string, format: date, required: false, title: "Week", description: "By hand: film the week (Monday to Sunday in your time zone) that holds this date, once it is over. Blank: the last whole week. A film by hand has no week over week.", examples: ["2026-11-16"] }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run, never an ordinary one. A film is about $0.57
