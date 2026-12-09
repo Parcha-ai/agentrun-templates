@@ -304,6 +304,7 @@ answer leaves those empty.
   its `usd` (units × rate to 3 decimals, never rounded to cents); a failed or
   refused job is listed with `usd` 0; `total` is the sum of the steps' `usd` as listed, to 3 decimals. Nothing paid →
   no steps, total 0. These are estimates from fal's rates, not fal's invoice.
+- `video_path`: `media/launch.mp4` when the cut was saved, else null: the run's main artifact, shown first.
 - `files`: every file of the run: each saved path with the URL it came from, `media/launch.vtt`, and
   `media/run-keys.json` (`what` `run_keys`, `fal_url` null) and `media/plan.json` (`what` `plan`, `fal_url` null).
 - `plans`: the one plan, priced before the first paid call.

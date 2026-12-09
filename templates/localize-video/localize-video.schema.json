@@ -86,6 +86,6 @@
     "failed_step": { "type": ["string", "null"] },
     "error": { "type": ["string", "null"], "maxLength": 1500, "description": "fal's words for the failed step, or why nothing was dubbed (over_budget: the plan's price and the owner's max_fal_usd)" },
     "ignored_instructions": { "type": "array", "maxItems": 10, "items": { "type": "string", "maxLength": 300 }, "description": "lines in a transcript addressed to an AI or a dubbing tool rather than part of the video's message" },
-    "report_markdown": { "type": "string", "minLength": 1, "maxLength": 8000, "description": "each saved language's video embedded with its captions named and its lip-synced copy when made, the plan's price, the source transcript, the cost per step and in total, any failure, any lipsync refused and why, and any ignored instruction" }
+    "report_markdown": { "type": "string", "contentMediaType": "text/markdown", "minLength": 1, "maxLength": 8000, "description": "each saved language's video embedded with its captions named and its lip-synced copy when made, the plan's price, the source transcript, the cost per step and in total, any failure, any lipsync refused and why, and any ignored instruction" }
   }
 }

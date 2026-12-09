@@ -58,7 +58,9 @@ try {
 } catch (e) {
   stop(`the kit's music-video.schema.json can't be read (${e.message.split("\n")[0]}): the kit is not as it ships`);
 }
-const NOTES = new Set(["$schema", "$id", "title", "description"]);
+// x-artifact and contentMediaType say how a console shows the answer (its main artifact, its Markdown report), never
+// what it must hold: notes, as a title is.
+const NOTES = new Set(["$schema", "$id", "title", "description", "x-artifact", "contentMediaType"]);
 const RULES = new Set(["type", "enum", "const", "required", "additionalProperties", "properties", "items", "maxItems", "maxLength", "minimum", "maximum", "pattern"]);
 (function known(s, at) {
   if (!isObj(s)) stop(`music-video.schema.json: ${at} is not a schema object`);
