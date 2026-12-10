@@ -14,6 +14,7 @@
 .agent-menu-item[aria-checked="true"]{background:#ff870014;color:#ffac4b}
 .agent-menu-icon{display:flex;align-items:center;justify-content:center;flex:0 0 18px;width:18px;height:18px}
 .agent-menu-icon img,.agent-menu-icon svg{display:block;width:18px;height:18px;object-fit:contain}
+.agent-menu-item:is([data-agent-option="goose"],[data-agent-option="cursor"]) .agent-menu-icon img{filter:brightness(0) invert(1)}
 .agent-menu-label{flex:1;min-width:0}
 .agent-menu-hint{color:#929da5;font-size:10px}
 .agent-menu-check{width:14px;height:14px;flex-shrink:0;color:var(--orange)}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ const siteRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 
 test("shared header sends website navigation to the website from every marketplace route", () => {
   const markup = String(marketingHeader());
-  for (const path of ["/", "/#your-agents", "/#models", "/platform/self-improving", "/platform/durable-agents", "/platform/control-plane", "/docs", "/blog/", "/changelog"]) {
+  for (const path of ["/", "/#kernel", "/#models", "/#compute", "/platform/self-improving", "/platform/durable-agents", "/platform/control-plane", "/docs", "/blog/", "/get-started"]) {
     assert.ok(markup.includes(`href="https://agentrun.ai${path}"`), `${path} must resolve on the website`);
   }
   assert.doesNotMatch(markup, /href="\//);
@@ -22,13 +22,22 @@ test("shared header sends website navigation to the website from every marketpla
 });
 
 test("shared header onboarding keeps image and download assets on the marketplace origin", () => {
-  assert.match(String(marketingHeader()), /src="\/homepage\/assets\/brand\/agentrun-logo-chevron\.png"/);
-  assert.match(String(marketingHeader()), /data-agent-picker/);
+  const header = String(marketingHeader());
+  assert.match(header, /src="\/homepage\/assets\/brand\/agentrun-logo\.svg"/);
+  assert.doesNotMatch(header, /src="https?:/);
   const markup = String(marketingOnboarding());
   assert.match(markup, /data-shared-onboarding/);
   assert.match(markup, /data-setup-dialog/);
   assert.match(markup, /href="\/homepage\/agent-setup\.md" download/);
   assert.doesNotMatch(markup, /src="https?:/);
+});
+
+test("every agent icon the shared onboarding menu loads is vendored", () => {
+  // onboarding.js resolves each icon under /homepage/assets/agents/; one missing from sync-website.mjs would 404 here.
+  const runtime = readFileSync(join(siteRoot, "vendor/agentrun-website/public/homepage/onboarding.js"), "utf8");
+  const icons = [...runtime.matchAll(/icon:"([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(icons.length > 0, "the runtime still names its icons");
+  for (const icon of icons) assert.ok(existsSync(join(siteRoot, "vendor/agentrun-website/public/homepage/assets/agents", icon)), icon);
 });
 
 test("shared website artifacts retain their pinned source hashes", () => {

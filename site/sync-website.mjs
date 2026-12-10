@@ -11,10 +11,11 @@ const siteRoot = dirname(fileURLToPath(import.meta.url));
 const manifestPath = "vendor/agentrun-website/source.json";
 const publicFiles = [
   "onboarding.css", "onboarding.js", "agent-setup.md",
-  "assets/brand/agentrun-logo-chevron.png",
+  "assets/brand/agentrun-logo.svg",
   "assets/agents/codex-app.png", "assets/agents/codex-cli.svg",
   "assets/agents/claude-app.png", "assets/agents/claude-code-cli.svg", "assets/agents/pi.svg",
-  "assets/agents/SOURCES.md", "assets/agents/lucide-LICENSE.txt",
+  "assets/agents/cursor.svg", "assets/agents/goose.svg", "assets/agents/opencode.svg",
+  "assets/agents/SOURCES.md", "assets/agents/harness-marks.md", "assets/agents/lucide-LICENSE.txt",
 ];
 const files = [
   { source: "content/header.generated.json", target: "vendor/agentrun-website/header.json" },
