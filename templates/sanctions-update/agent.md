@@ -20,10 +20,10 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the update runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  regimes: { type: array, items: { type: string }, title: "Regimes", description: "Sanctions regimes or issuing bodies to check.", examples: [["OFAC", "UK", "EU", "UN"]] }
-  focus: { type: string, required: false, maxLength: 200, title: "Programs or sectors to lead with", description: "Blank: the actions that change the most entries first.", examples: ["Russia"] }
-  watch_names: { type: array, items: { type: string }, required: false, title: "Names to flag", description: "Names you hold, with any identifiers. Blank: no match check.", examples: [["MV Kestrel Star (IMO 9123457)"]] }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7." }
+  regimes: { type: array, items: { type: string }, title: "Regimes", description: "Sanctions regimes or issuing bodies to check.", examples: [["OFAC", "UK", "EU", "UN"]], default: "${parameters.regimes}" }
+  focus: { type: string, required: false, maxLength: 200, title: "Programs or sectors to lead with", description: "Blank: the actions that change the most entries first.", examples: ["Russia"], default: "${parameters.focus}" }
+  watch_names: { type: array, items: { type: string }, required: false, title: "Names to flag", description: "Names you hold, with any identifiers. Blank: no match check.", examples: [["MV Kestrel Star (IMO 9123457)"]], default: "${parameters.watch_names}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its job runs on a schedule): no tool asks. It has no write tool.

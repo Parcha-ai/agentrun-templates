@@ -19,8 +19,8 @@ parameters:
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
   status_feeds: { type: array, items: { type: string, pattern: "^https?://" }, default: [], required: false, description: "optional: your vendors' status feed URLs, up to 20, for an alert on each incident as it is posted and on each change of its status. A Statuspage page's feed is https://<status host>/history.atom (https://www.githubstatus.com/history.atom). Empty, the default: no alert, only the weekly brief" }
 inputs:
-  vendors: { type: array, items: { type: string }, title: "Vendors", description: "Vendors or components to check. The schedule and the status-feed alert pass your saved list; a run by hand can check others.", examples: [["AWS us-east-1", "GitHub Actions", "Cloudflare", "Stripe"]] }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7." }
+  vendors: { type: array, items: { type: string }, title: "Vendors", description: "Vendors or components to check. The schedule and the status-feed alert pass your saved list; a run by hand can check others.", examples: [["AWS us-east-1", "GitHub Actions", "Cloudflare", "Stripe"]], default: "${parameters.vendors}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its jobs run on a schedule and on status feeds): no tool asks. It has no write tool.

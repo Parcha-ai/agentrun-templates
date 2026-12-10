@@ -41,7 +41,7 @@ parameters:
   cron: { type: string, format: cron, default: "0 9 * * 1", required: false, description: "when the list runs, as a cron line (minute hour day-of-month month day-of-week): Monday 09:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line and the dates are read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  stale_days: { type: integer, required: false, minimum: 1, maximum: 180, title: "Days with no activity", description: "The schedule passes your saved setting. Blank: 14.", examples: [14] }
+  stale_days: { type: integer, required: false, minimum: 1, maximum: 180, title: "Days with no activity", description: "The schedule passes your saved setting. Blank: 14.", examples: [14], default: "${parameters.stale_days}" }
 # Sized from the 2026-11-17 live walk: cap >= 2 x the highest harness's spend + $0.40, the most one codex step on
 # gpt-6.1-sol held before it answered that day ($0.36), rounded up to $0.10; a cap under that stops a job halfway.
 # Live walk 2026-11-17: pi $0.02, claude-agent $0.04, codex $0.04, all finished. Sized: 2 x $0.04 + $0.40, rounded up.

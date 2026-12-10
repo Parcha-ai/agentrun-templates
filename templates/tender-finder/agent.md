@@ -13,9 +13,9 @@ model: { tier: balanced }
 effort: medium
 tools: [web_search, web_fetch, read]
 inputs:
-  offering: { type: string, required: false, maxLength: 300, title: "What you sell, for this run", description: "Search for this instead of the setup's offering." }
-  regions: { type: array, items: { type: string }, required: false, title: "Regions", description: "Countries or regions to search this run, instead of the setup's." }
-  holdings: { type: array, items: { type: string }, required: false, title: "Holdings", description: "Certifications, set-asides or status held, for this run, instead of the setup's." }
+  offering: { type: string, required: false, maxLength: 300, title: "What you sell, for this run", description: "Search for this instead of the setup's offering.", default: "${parameters.offering}" }
+  regions: { type: array, items: { type: string }, required: false, title: "Regions", description: "Countries or regions to search this run, instead of the setup's.", default: "${parameters.regions}" }
+  holdings: { type: array, items: { type: string }, required: false, title: "Holdings", description: "Certifications, set-asides or status held, for this run, instead of the setup's.", default: "${parameters.holdings}" }
   focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "A one-off angle for this run, such as \"only single contracts\" or \"development-funded work\"." }
 parameters:
   offering: { type: string, pattern: "^[^\\n]{2,300}$", description: "what you sell, in the words a buyer would use: \"penetration testing services\", \"school meal catering\"" }

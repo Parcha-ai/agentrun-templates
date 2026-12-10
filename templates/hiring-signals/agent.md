@@ -13,9 +13,9 @@ model: { tier: balanced }
 effort: low
 tools: [web_search, web_fetch, read]
 inputs:
-  companies: { type: array, items: { type: string }, required: false, title: "Companies for this run", description: "Check these companies instead of the setup's list. Each is a name, with its domain when you know it. At most 30." }
-  functions: { type: array, items: { type: string }, required: false, title: "Functions", description: "Role types to look at closely this run, instead of the setup's." }
-  regions: { type: array, items: { type: string }, required: false, title: "Regions", description: "Locations to look at closely this run, instead of the setup's." }
+  companies: { type: array, items: { type: string }, required: false, title: "Companies for this run", description: "Check these companies instead of the setup's list. Each is a name, with its domain when you know it. At most 30.", default: "${parameters.companies}" }
+  functions: { type: array, items: { type: string }, required: false, title: "Functions", description: "Role types to look at closely this run, instead of the setup's.", default: "${parameters.functions}" }
+  regions: { type: array, items: { type: string }, required: false, title: "Regions", description: "Locations to look at closely this run, instead of the setup's.", default: "${parameters.regions}" }
   focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "A one-off angle for this run, such as \"only sales roles in Germany\"." }
 parameters:
   companies: { type: array, items: { type: string }, description: "the companies to track, one per item, each a name and its domain: \"Acme (acme.com)\". At most 30 items" }

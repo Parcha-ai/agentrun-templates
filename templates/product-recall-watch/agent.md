@@ -20,10 +20,10 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the check runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it; set lookback_days to its gap" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  products: { type: array, items: { type: string }, title: "Products, makers or categories", description: "Up to 30. The schedule passes your saved list; a run by hand can check others.", examples: [["Brightwell BW-200 baby monitor", "Kestrel Foods", "2024 Ford Transit"]] }
-  regions: { type: string, required: false, maxLength: 300, title: "Countries or regulators", description: "Blank: the US, EU, UK, Canada and Australia." }
-  held_identifiers: { type: array, required: false, items: { type: string }, title: "Identifiers you hold", description: "Model numbers, lot codes, serials or UPCs to check against each notice.", examples: [["BW-200-3", "LOT 24-118"]] }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7." }
+  products: { type: array, items: { type: string }, title: "Products, makers or categories", description: "Up to 30. The schedule passes your saved list; a run by hand can check others.", examples: [["Brightwell BW-200 baby monitor", "Kestrel Foods", "2024 Ford Transit"]], default: "${parameters.products}" }
+  regions: { type: string, required: false, maxLength: 300, title: "Countries or regulators", description: "Blank: the US, EU, UK, Canada and Australia.", default: "${parameters.regions}" }
+  held_identifiers: { type: array, required: false, items: { type: string }, title: "Identifiers you hold", description: "Model numbers, lot codes, serials or UPCs to check against each notice.", examples: [["BW-200-3", "LOT 24-118"]], default: "${parameters.held_identifiers}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its job runs on a schedule): no tool asks. It has no write tool.

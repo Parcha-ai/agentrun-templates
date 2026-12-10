@@ -20,10 +20,10 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the check runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  pages: { type: array, items: { type: string }, title: "Pages to check", description: "Page URLs, domains or company names, up to 30. The schedule passes your saved list; a run by hand can check others.", examples: [["https://quillforge.example/pricing", "globex.example"]] }
-  focus: { type: string, required: false, maxLength: 300, title: "What counts as a change", description: "Blank: pricing, products, messaging, pages added or removed, customer logos." }
-  company: { type: string, required: false, maxLength: 120, title: "Your company", description: "Frames what each change means for you." }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 90, title: "Days since the last check", description: "Blank: 7." }
+  pages: { type: array, items: { type: string }, title: "Pages to check", description: "Page URLs, domains or company names, up to 30. The schedule passes your saved list; a run by hand can check others.", examples: [["https://quillforge.example/pricing", "globex.example"]], default: "${parameters.pages}" }
+  focus: { type: string, required: false, maxLength: 300, title: "What counts as a change", description: "Blank: pricing, products, messaging, pages added or removed, customer logos.", default: "${parameters.focus}" }
+  company: { type: string, required: false, maxLength: 120, title: "Your company", description: "Frames what each change means for you.", default: "${parameters.company}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 90, title: "Days since the last check", description: "Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its job runs on a schedule): no tool asks. It has no write tool.

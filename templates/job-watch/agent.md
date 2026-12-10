@@ -21,11 +21,11 @@ parameters:
   cron: { type: string, format: cron, default: "0 7 * * 1-5", required: false, description: "when the check runs, as a cron line (minute hour day-of-month month day-of-week): weekdays 07:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Lisbon, America/New_York): UTC unless you set it" }
 inputs:
-  role: { type: string, minLength: 2, maxLength: 200, title: "Role", description: "The role or field, with seniority and type when they matter.", examples: ["Mid-level product designer"] }
-  location: { type: string, minLength: 2, maxLength: 200, title: "Where you can work", examples: ["Lisbon (hybrid) or remote within the EU"] }
-  must_haves: { type: array, items: { type: string }, required: false, title: "Must-haves", description: "Hard filters." }
-  nice_to_haves: { type: array, items: { type: string }, required: false, title: "Nice-to-haves", description: "Preferences that only change the ranking." }
-  companies: { type: array, items: { type: string }, required: false, title: "Companies to check", description: "Employers whose career pages to read every run." }
+  role: { type: string, minLength: 2, maxLength: 200, title: "Role", description: "The role or field, with seniority and type when they matter.", examples: ["Mid-level product designer"], default: "${parameters.role}" }
+  location: { type: string, minLength: 2, maxLength: 200, title: "Where you can work", examples: ["Lisbon (hybrid) or remote within the EU"], default: "${parameters.location}" }
+  must_haves: { type: array, items: { type: string }, required: false, title: "Must-haves", description: "Hard filters.", default: "${parameters.must_haves}" }
+  nice_to_haves: { type: array, items: { type: string }, required: false, title: "Nice-to-haves", description: "Preferences that only change the ranking.", default: "${parameters.nice_to_haves}" }
+  companies: { type: array, items: { type: string }, required: false, title: "Companies to check", description: "Employers whose career pages to read every run.", default: "${parameters.companies}" }
   lookback_days: { type: integer, required: false, minimum: 1, maximum: 30, title: "Days to look back", description: "Used when there is no earlier run to start from. Blank: 1." }
 budget: { per_run_usd: 2.00 }
 learning: true

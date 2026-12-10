@@ -13,9 +13,9 @@ model: { tier: balanced }
 effort: low
 tools: [web_search, web_fetch, read]
 inputs:
-  subject: { type: string, required: false, maxLength: 200, title: "Subject for this run", description: "Cover this product, company or category instead of the setup's." }
-  sources: { type: array, items: { type: string }, required: false, title: "Sources", description: "Where to look first this run, instead of the setup's." }
-  competitors: { type: array, items: { type: string }, required: false, title: "Competitors", description: "Products to compare against this run, instead of the setup's." }
+  subject: { type: string, required: false, maxLength: 200, title: "Subject for this run", description: "Cover this product, company or category instead of the setup's.", default: "${parameters.subject}" }
+  sources: { type: array, items: { type: string }, required: false, title: "Sources", description: "Where to look first this run, instead of the setup's.", default: "${parameters.sources}" }
+  competitors: { type: array, items: { type: string }, required: false, title: "Competitors", description: "Products to compare against this run, instead of the setup's.", default: "${parameters.competitors}" }
   focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "A one-off question for this run, such as \"reactions to the new pricing\". Only posts that bear on it count." }
 parameters:
   subject: { type: string, pattern: "^[^\\n]{2,200}$", description: "the product, company or category to listen to: \"Notion\", \"Acme Payments\", \"password managers\". A category covers its four to six leading products" }

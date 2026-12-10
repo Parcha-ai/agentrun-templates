@@ -21,11 +21,11 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * *", required: false, description: "when the check runs, as a cron line (minute hour day-of-month month day-of-week): every day at 08:00 unless you set it; set lookback_days to its gap" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  company: { type: string, minLength: 1, maxLength: 120, title: "Company or brand", examples: ["Ledgerly"] }
-  website: { type: string, format: uri, title: "Company website", description: "How mentions are told apart from companies with a similar name.", examples: ["https://ledgerly.example"] }
-  channels: { type: array, required: false, items: { type: string }, title: "Channels", description: "Blank: news and blogs, Hacker News, Reddit, review sites, app stores." }
-  focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "For example \"risk only\". Blank: every mention, risks first." }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 30, title: "Days to look back", description: "Blank: 1." }
+  company: { type: string, minLength: 1, maxLength: 120, title: "Company or brand", examples: ["Ledgerly"], default: "${parameters.company}" }
+  website: { type: string, format: uri, title: "Company website", description: "How mentions are told apart from companies with a similar name.", examples: ["https://ledgerly.example"], default: "${parameters.website}" }
+  channels: { type: array, required: false, items: { type: string }, title: "Channels", description: "Blank: news and blogs, Hacker News, Reddit, review sites, app stores.", default: "${parameters.channels}" }
+  focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "For example \"risk only\". Blank: every mention, risks first.", default: "${parameters.focus}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 30, title: "Days to look back", description: "Blank: 1.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its job runs on a schedule): no tool asks. It has no write tool.

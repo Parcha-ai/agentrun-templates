@@ -13,8 +13,8 @@ model: { tier: balanced }
 effort: low
 tools: [web_search, web_fetch, read]
 inputs:
-  sector: { type: string, required: false, maxLength: 200, title: "Sector for this run", description: "Cover this sector instead of the setup's, such as \"fintech in Southeast Asia\"." }
-  deal_types: { type: array, items: { type: string }, required: false, title: "Deal types", description: "Deal types to include this run, instead of the setup's." }
+  sector: { type: string, required: false, maxLength: 200, title: "Sector for this run", description: "Cover this sector instead of the setup's, such as \"fintech in Southeast Asia\".", default: "${parameters.sector}" }
+  deal_types: { type: array, items: { type: string }, required: false, title: "Deal types", description: "Deal types to include this run, instead of the setup's.", default: "${parameters.deal_types}" }
   focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "A one-off angle for this run, such as \"only deals over $100M\"." }
 parameters:
   sector: { type: string, pattern: "^[^\\n]{2,200}$", description: "the sector, with a geography if you want one: \"industrial robotics\", \"US healthcare services\". Only deals where the company operates in it are covered" }
