@@ -59,7 +59,7 @@ one does.
 | `/templates/<name>/` | one template: install, sample output, what it does, what starts it, inputs, what it needs, evals, source. On a wide screen Install stays in view beside the page |
 | `/categories/<category>/` | the templates in one category, same tabs and search (only categories with templates get a page) |
 | `/list-your-template/` | how the one-line index pull request works, and the bar |
-| `<path>.md` | the Markdown twin of each page |
+| `<path>.md` | the Markdown twin of each page, for agents; search engines are told not to index it |
 | `/sitemap.xml`, `/robots.txt`, `/llms.txt`, `/search.json`, `/404.html` | |
 
 Package text (instructions, skills, sample reports) is third-party: raw HTML in it renders as text, links keep only
@@ -138,6 +138,9 @@ The server (`lib/server.mjs`) sends these on every answer, 404s and redirects in
 | `Permissions-Policy` | camera, microphone, geolocation, payment and usb off |
 | `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` | `same-origin` |
 | `X-Frame-Options` | `DENY` |
+
+Every `.md` answer (a page's Markdown twin, a sample's document) also carries `X-Robots-Tag: noindex`, so a search
+engine indexes the page and not a second copy of its text. Pages, `/llms.txt` and sample media carry no such header.
 
 Pages are cached 5 minutes, and `/assets/` and sample media a day (CSS and JS carry a `?v=` of their content). It
 answers GET and HEAD only, streams files, and answers a single `Range: bytes=` with 206 or 416, which Safari needs

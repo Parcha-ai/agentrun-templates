@@ -55,6 +55,12 @@ function sampleMedia(urlPath) {
   return /^\/templates\/[^/]+\/samples\//.test(urlPath) && Object.hasOwn(MEDIA_CONTENT_TYPES, extname(urlPath).toLowerCase());
 }
 
+/** Whether a search engine may index a file. Not a .md: a page's twin and a sample's document repeat what the page
+ *  shows, and are there for agents to read. */
+function indexable(file) {
+  return extname(file).toLowerCase() !== ".md";
+}
+
 /** How long a browser may keep a file: assets and sample media a day (css and js carry a ?v= of their content),
  *  pages five minutes. */
 function cacheFor(urlPath, { dev }) {
@@ -116,6 +122,7 @@ export function siteHandler({ root, dev = false }) {
     try { size = (await stat(target)).size; } catch { return send(404, { "content-type": "text/plain; charset=utf-8" }, "not found\n"); }
     const type = file && sampleMedia(url.pathname) ? MEDIA_CONTENT_TYPES[extname(url.pathname).toLowerCase()] : TYPES[extname(target).toLowerCase()];
     const headers = { "content-type": type ?? "application/octet-stream", "cache-control": cacheFor(file ? url.pathname : "/404.html", { dev }) };
+    if (file && !indexable(file)) headers["x-robots-tag"] = "noindex";
     let status = file ? 200 : 404;
     let range = null;
     if (file) {
