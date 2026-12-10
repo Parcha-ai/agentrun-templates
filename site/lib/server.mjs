@@ -46,6 +46,7 @@ export const MEDIA_CONTENT_TYPES = {
 const SITE_TYPES = {
   ".html": "text/html; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8",
   ".json": "application/json", ".xml": "application/xml", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+  ".ico": "image/x-icon",
 };
 const TYPES = { ...MEDIA_CONTENT_TYPES, ...SITE_TYPES };
 

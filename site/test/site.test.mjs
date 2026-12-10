@@ -325,9 +325,19 @@ test("builds the fixture into pages that pass the checker", async () => {
       // The footer shows the website's logo file, not the old play mark and "agent.run()" text.
       assert.match(rendered, /<a class="brand" href="https:\/\/agentrun\.ai\/" aria-label="AgentRun"><img class="brand-logo" src="\/homepage\/assets\/brand\/agentrun-logo\.svg" alt=""/, file);
       assert.doesNotMatch(rendered, /brand-mark|agent\.<span/, file);
+      // Every icon carries the asset version, as the css and js do, so a browser that kept the old icon fetches the new one.
+      assert.match(rendered, /<link rel="icon" href="\/favicon\.ico\?v=[a-f0-9]+" sizes="32x32">\n<link rel="icon" href="\/assets\/favicon\.svg\?v=[a-f0-9]+" type="image\/svg\+xml">\n<link rel="apple-touch-icon" href="\/apple-touch-icon\.png\?v=[a-f0-9]+">/, file);
     }
     assert.ok(existsSync(join(out, "homepage", "assets", "brand", "agentrun-logo.svg")), "the logo the header and footer show is served");
     assert.match(readFileSync(join(out, "assets", "favicon.svg"), "utf8"), /fill="#f68712"/, "the tab icon is the orange pixel chevron");
+    // The raster icons sit at the root, where browsers and iOS ask for them unprompted: an ICO of 16, 32 and 48 px, and a 180 px PNG.
+    const ico = readFileSync(join(out, "favicon.ico"));
+    assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2), ico.readUInt16LE(4)], [0, 1, 3], "an icon file holding three sizes");
+    assert.deepEqual([0, 1, 2].map((i) => ico[6 + 16 * i]).sort((a, b) => a - b), [16, 32, 48]);
+    const touch = readFileSync(join(out, "apple-touch-icon.png"));
+    assert.equal(touch.subarray(1, 4).toString(), "PNG");
+    assert.deepEqual([touch.readUInt32BE(16), touch.readUInt32BE(20)], [180, 180]);
+    for (const f of ["favicon.ico", "apple-touch-icon.png"]) assert.ok(!existsSync(join(out, "assets", f)), `${f} is only at the root`);
     const listing = readFileSync(join(out, "list-your-template", "index.html"), "utf8");
     assert.match(listing, /<button[^>]*data-copy="Help me list my AgentRun template[^"]*template validate[^"]*"[^>]*hidden>Copy prompt<\/button>/, "the agent prompt has a copy button");
     assert.match(readFileSync(join(out, "list-your-template.md"), "utf8"), /## Have your agent list it[\s\S]*Help me list my AgentRun template/);

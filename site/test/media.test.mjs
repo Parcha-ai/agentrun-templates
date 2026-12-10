@@ -469,3 +469,25 @@ test("the CSP lets media load from this site only", () => {
   assert.match(CSP, /(^|; )media-src 'self'(;|$)/);
   assert.doesNotMatch(CSP, /https?:|\*/, "no other origin, no wildcard");
 });
+
+test("the root icons are served as images and kept five minutes", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "site-icons-"));
+  writeFileSync(join(dir, "404.html"), "missing");
+  writeFileSync(join(dir, "favicon.ico"), Buffer.from([0, 0, 1, 0, 0, 0]));
+  copyFileSync(join(media, "dot.jpg"), join(dir, "apple-touch-icon.png"));
+  const server = siteServer({ root: dir });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    for (const [file, type, cache] of [["favicon.ico", "image/x-icon", "public, max-age=300"], ["apple-touch-icon.png", "image/png", "public, max-age=86400"]]) {
+      const res = await fetch(`${base}/${file}`);
+      await res.arrayBuffer();
+      assert.equal(res.status, 200, file);
+      assert.equal(res.headers.get("content-type"), type, file);
+      assert.equal(res.headers.get("cache-control"), cache, file);
+    }
+  } finally {
+    await new Promise((ok) => server.close(ok));
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
