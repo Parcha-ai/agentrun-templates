@@ -439,6 +439,40 @@ test("the server sends the security headers on every answer, serves index pages,
   }
 });
 
+test("Markdown answers ask search engines not to index them; pages, llms.txt and media stay indexable", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "site-robots-"));
+  mkdirSync(join(dir, "templates", "kyb", "samples", "run"), { recursive: true });
+  for (const [file, body] of [
+    ["index.html", "home"], ["index.md", "# Home"], ["404.html", "missing"], ["llms.txt", "# Site"], ["robots.txt", "User-agent: *"],
+    ["sitemap.xml", "<urlset/>"], ["templates/kyb/index.html", "kyb"], ["templates/kyb.md", "# KYB"],
+    ["templates/kyb/samples/run/notes.md", "notes"], ["templates/kyb/samples/run/shot.png", "png"],
+  ]) writeFileSync(join(dir, file), body);
+  const server = siteServer({ root: dir });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const robots = async (path, init) => {
+      const res = await fetch(base + path, init);
+      await res.arrayBuffer();
+      return [res.status, res.headers.get("x-robots-tag")];
+    };
+    // A twin or a sample's document repeats what its page shows: left indexable, a search engine crawls each as a
+    // second page of the same text.
+    for (const path of ["/index.md", "/templates/kyb.md", "/templates/kyb/samples/run/notes.md"]) {
+      assert.deepEqual(await robots(path), [200, "noindex"], path);
+      assert.deepEqual(await robots(path, { method: "HEAD" }), [200, "noindex"], `HEAD ${path}`);
+      assert.deepEqual(await robots(path, { headers: { range: "bytes=0-1" } }), [206, "noindex"], `a range of ${path}`);
+    }
+    // Everything a search engine or an agent should find keeps no such header, a missing .md included (it is a 404).
+    for (const [path, status] of [["/", 200], ["/templates/kyb/", 200], ["/llms.txt", 200], ["/robots.txt", 200], ["/sitemap.xml", 200], ["/templates/kyb/samples/run/shot.png", 200], ["/templates/nope.md", 404]]) {
+      assert.deepEqual(await robots(path), [status, null], path);
+    }
+  } finally {
+    await new Promise((ok) => server.close(ok));
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a template whose tools come through Composio says it is not yet proven live, until proven-live.json lists it", () => {
   const pkg = { mcp: [{ source: "composio", toolkit: "gmail" }, { source: "composio", toolkit: "slack" }, { source: "composio", toolkit: "slack" }], provenLive: null };
   assert.equal(unprovenWords(pkg), "No one has run this against real Gmail and Slack accounts through Composio yet. Its eval cases use stand-ins.");
