@@ -39,7 +39,9 @@ ${page.noindex ? "" : html`<meta property="og:url" content="${url}">`}
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${page.ogTitle ?? page.title}">
 <meta name="twitter:description" content="${page.description}">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico?v=${site.assetVersion}" sizes="32x32">
+<link rel="icon" href="/assets/favicon.svg?v=${site.assetVersion}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${site.assetVersion}">
 <link rel="preload" href="/assets/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/inter-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>

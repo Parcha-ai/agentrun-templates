@@ -19,6 +19,8 @@ import { mdText } from "./lib/util.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 /** Self-host the website's typefaces and the weights this site uses. */
 const FONTS = { "jetbrains-mono": [400, 500, 600], inter: [400, 500, 600] };
+/** Icons that browsers and iOS request from the site root without a link, so the build puts them there, not in /assets/. */
+const ROOT_ASSETS = new Set(["favicon.ico", "apple-touch-icon.png"]);
 
 export async function build(options = {}) {
   checkWebsite();
@@ -101,7 +103,7 @@ export async function build(options = {}) {
   }
   mkdirSync(join(out, "assets", "fonts"), { recursive: true });
   cpSync(join(here, "vendor/agentrun-website/public"), out, { recursive: true });
-  for (const f of assetFiles) copyFileSync(join(assetsDir, f), join(out, "assets", f));
+  for (const f of assetFiles) copyFileSync(join(assetsDir, f), join(out, ROOT_ASSETS.has(f) ? "" : "assets", f));
   for (const [font, weights] of Object.entries(FONTS)) {
     const pkg = join(here, "node_modules", "@fontsource", font);
     for (const weight of weights) copyFileSync(join(pkg, "files", `${font}-latin-${weight}-normal.woff2`), join(out, "assets", "fonts", `${font}-latin-${weight}-normal.woff2`));
