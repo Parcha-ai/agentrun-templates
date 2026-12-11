@@ -41,7 +41,7 @@ parameters:
   cron: { type: string, format: cron, default: "0 9 * * *", required: false, description: "when the check runs, as a cron line (minute hour day-of-month month day-of-week): every day at 09:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  goal_amount: { type: number, required: false, minimum: 1, title: "Goal", description: "The schedule passes your saved goal. By hand, check against another figure.", examples: [500000] }
+  goal_amount: { type: number, required: false, minimum: 1, title: "Goal", description: "The schedule passes your saved goal. By hand, check against another figure.", examples: [500000], default: "${parameters.goal_amount}" }
 # Sized from the 2026-11-19 live walk (v0.1.0-beta.46): cap >= 2 x the highest harness's spend + $0.40 (the most
 # one codex step held before answering on 11-17), rounded up to $0.10; a cap under that stops a job halfway.
 # Live walk 2026-11-19: pi $0.02, claude-agent $0.07, codex $0.05, all finished. Sized: 2 x $0.07 + $0.40, rounded up.

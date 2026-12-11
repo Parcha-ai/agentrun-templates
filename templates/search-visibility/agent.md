@@ -13,8 +13,8 @@ model: { tier: balanced }
 effort: low
 tools: [web_search, web_fetch, read]
 inputs:
-  queries: { type: array, items: { type: string }, required: false, title: "Queries for this run", description: "Check these queries instead of the setup's watch list. At most 25 are checked." }
-  competitors: { type: array, items: { type: string }, required: false, title: "Competitor domains", description: "Competitor domains for this run, instead of the setup's list." }
+  queries: { type: array, items: { type: string }, required: false, title: "Queries for this run", description: "Check these queries instead of the setup's watch list. At most 25 are checked.", default: "${parameters.queries}" }
+  competitors: { type: array, items: { type: string }, required: false, title: "Competitor domains", description: "Competitor domains for this run, instead of the setup's list.", default: "${parameters.competitors}" }
   focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "A one-off angle for this run, such as \"only queries about pricing\" or \"one country\"." }
 parameters:
   queries: { type: array, items: { type: string }, description: "the queries to track, one per item, for example \"kyb software\" and \"business verification api\". At most 25 items; each is checked once per engine" }

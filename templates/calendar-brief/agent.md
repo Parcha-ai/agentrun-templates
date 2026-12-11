@@ -42,7 +42,7 @@ parameters:
   cron: { type: string, format: cron, default: "0 7 * * 1-5", required: false, description: "when the brief runs, as a cron line (minute hour day-of-month month day-of-week): weekdays at 07:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "your IANA time zone (Europe/Madrid, America/New_York): the cron line and every time in the brief are read in it. UTC unless you set it" }
 inputs:
-  days: { type: integer, required: false, minimum: 1, maximum: 14, title: "Days ahead", description: "How many days to cover from now. Blank: the days setting.", examples: [3] }
+  days: { type: integer, required: false, minimum: 1, maximum: 14, title: "Days ahead", description: "How many days to cover from now. Blank: the days setting.", examples: [3], default: "${parameters.days}" }
   focus: { type: string, required: false, maxLength: 500, title: "Focus", description: "Meetings, people or companies to go deeper on. Blank: every meeting.", examples: ["the Globex pilot kickoff"] }
 budget: { per_run_usd: 1.20 }
 learning: true

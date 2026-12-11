@@ -318,7 +318,7 @@ function inputsTable(rows) {
   <td><code>${r.key}</code>${r.title ? html`<div class="meta">${r.title}</div>` : ""}</td>
   <td>${typeWords(r)}</td>
   <td>${r.required ? "yes" : "no"}</td>
-  <td>${sentence(r.description)}${defaultText(r.default) !== null ? html` <span class="meta">Default: <code>${defaultText(r.default)}</code>.</span>` : ""}${Array.isArray(r.examples) && r.examples.length ? html` <span class="meta">Example: <code>${r.examples.map(String).join(", ")}</code>.</span>` : ""}</td>
+  <td>${sentence(r.description)}${fromSetup(r.default) ? html` <span class="meta">Default: set at install (<code>${fromSetup(r.default)}</code>).</span>` : defaultText(r.default) !== null ? html` <span class="meta">Default: <code>${defaultText(r.default)}</code>.</span>` : ""}${Array.isArray(r.examples) && r.examples.length ? html` <span class="meta">Example: <code>${r.examples.map(String).join(", ")}</code>.</span>` : ""}</td>
 </tr>`)}</tbody>
 </table></div>`;
 }
@@ -336,6 +336,11 @@ function sampleMarkdown(pkg, ex) {
 }
 
 /** A parameter or input default as text, or null when there is nothing to show. */
+/** The setup parameter an input's default is filled from at install ("${parameters.company}" alone), else null. */
+function fromSetup(value) {
+  return typeof value === "string" ? (/^\$\{parameters\.([a-z][a-z0-9_]*)\}$/.exec(value)?.[1] ?? null) : null;
+}
+
 function defaultText(value) {
   if (value === undefined || value === null || value === "") return null;
   if (Array.isArray(value)) return value.length ? value.map(String).join(", ") : null;
@@ -559,7 +564,7 @@ function mdTable(rows) {
   const head = "| Name | Type | Required | What it is |\n| --- | --- | --- | --- |";
   const what = (r) => [
     mdText(sentence(r.description)),
-    defaultText(r.default) !== null ? `Default: ${mdCode(defaultText(r.default))}.` : "",
+    fromSetup(r.default) ? `Default: set at install (${mdCode(fromSetup(r.default))}).` : defaultText(r.default) !== null ? `Default: ${mdCode(defaultText(r.default))}.` : "",
     Array.isArray(r.examples) && r.examples.length ? `Example: ${mdCode(r.examples.map(String).join(", "))}.` : "",
   ].filter(Boolean).join(" ");
   return [head, ...rows.map((r) => `| ${mdCode(r.key)} | ${mdText(typeWords(r))} | ${r.required ? "yes" : "no"} | ${what(r)} |`)].join("\n");

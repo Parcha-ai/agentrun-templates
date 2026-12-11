@@ -36,6 +36,7 @@ inputs:
   website: { type: string, format: uri, required: false, description: "its website" }
   limit: { type: integer, minimum: 1, maximum: 50, required: false, default: 10 }
   topics: { type: array, items: { type: string }, required: false }
+  topic: { type: string, required: false, title: "Topic", default: "${parameters.topic}" }
 parameters:
   topic: { type: string, required: false, description: "what to watch" }
   cron: { type: string, format: cron, default: "0 9 * * 1-5" }

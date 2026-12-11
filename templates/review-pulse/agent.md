@@ -22,11 +22,11 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the pulse runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  product: { type: string, minLength: 2, maxLength: 30, title: "Your product", description: "As it is listed on G2 and Capterra.", examples: ["Notion"] }
-  product_domain: { type: string, required: false, maxLength: 80, title: "Your product's domain", description: "Trustpilot lists companies by domain.", examples: ["notion.so"] }
-  rivals: { type: array, items: { type: string, minLength: 2, maxLength: 80 }, required: false, title: "Rivals", description: "Up to three, with a domain after a space for Trustpilot.", examples: [["Coda coda.io", "ClickUp clickup.com"]] }
-  platforms: { type: array, items: { type: string, enum: [g2, capterra, trustpilot] }, required: false, title: "Review sites", description: "Blank: all three." }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 31, title: "Days to look back", description: "Used when there is no earlier run. Blank: 7." }
+  product: { type: string, minLength: 2, maxLength: 30, title: "Your product", description: "As it is listed on G2 and Capterra.", examples: ["Notion"], default: "${parameters.product}" }
+  product_domain: { type: string, required: false, maxLength: 80, title: "Your product's domain", description: "Trustpilot lists companies by domain.", examples: ["notion.so"], default: "${parameters.product_domain}" }
+  rivals: { type: array, items: { type: string, minLength: 2, maxLength: 80 }, required: false, title: "Rivals", description: "Up to three, with a domain after a space for Trustpilot.", examples: [["Coda coda.io", "ClickUp clickup.com"]], default: "${parameters.rivals}" }
+  platforms: { type: array, items: { type: string, enum: [g2, capterra, trustpilot] }, required: false, title: "Review sites", description: "Blank: all three.", default: "${parameters.platforms}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 31, title: "Days to look back", description: "Used when there is no earlier run. Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended on a schedule: no tool asks. It has no write tool; each monid call is paid from the owner's monid wallet.

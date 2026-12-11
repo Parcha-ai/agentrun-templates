@@ -19,9 +19,9 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the check runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  documents: { type: array, items: { type: string }, title: "Legal pages to watch", description: "URLs, or a vendor and document name, up to 30. The schedule passes your saved list; a run by hand can check others.", examples: [["https://ledgerline.example/legal/terms", "Northdesk privacy policy"]] }
-  care_about: { type: string, required: false, maxLength: 300, title: "What you care about most", description: "Ranks these themes first. Blank: changes to obligations, rights, liability, fees and termination first, then the soonest effective date." }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 90, title: "Days since the last check", description: "Blank: 7." }
+  documents: { type: array, items: { type: string }, title: "Legal pages to watch", description: "URLs, or a vendor and document name, up to 30. The schedule passes your saved list; a run by hand can check others.", examples: [["https://ledgerline.example/legal/terms", "Northdesk privacy policy"]], default: "${parameters.documents}" }
+  care_about: { type: string, required: false, maxLength: 300, title: "What you care about most", description: "Ranks these themes first. Blank: changes to obligations, rights, liability, fees and termination first, then the soonest effective date.", default: "${parameters.care_about}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 90, title: "Days since the last check", description: "Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its job runs on a schedule): no tool asks. It has no write tool.

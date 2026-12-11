@@ -42,11 +42,11 @@ parameters:
   cron: { type: string, format: cron, default: "0 7 * * *", required: false, description: "when the show is made, as a cron line: 07:00 every day unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in: UTC unless you set it" }
 inputs:
-  topic: { type: string, required: false, minLength: 2, maxLength: 120, title: "Topic", description: "This show's beat. Blank: the agent's topic." }
-  urls: { type: array, required: false, items: { type: string, format: uri, maxLength: 500 }, title: "Feeds or pages", description: "Read first, at most five. Blank: the agent's. Their text goes to fal and its model providers only as the scripts written from it." }
-  anchor_image_url: { type: string, format: uri, required: false, maxLength: 2000, title: "Anchor image", description: "A public image of your own anchor. Blank: the agent's, else a generated made-up anchor." }
-  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional. Blank: the agent's (none unless set). Set one and a show whose plan costs more is refused before any paid call. A full show is about $3. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it." }
-  plan: { type: string, required: false, enum: [full, short, voice-only], title: "Plan", description: "How much of the anchor is animated. Blank: the agent's (full unless set)." }
+  topic: { type: string, required: false, minLength: 2, maxLength: 120, title: "Topic", description: "This show's beat. Blank: the agent's topic.", default: "${parameters.topic}" }
+  urls: { type: array, required: false, items: { type: string, format: uri, maxLength: 500 }, title: "Feeds or pages", description: "Read first, at most five. Blank: the agent's. Their text goes to fal and its model providers only as the scripts written from it.", default: "${parameters.urls}" }
+  anchor_image_url: { type: string, format: uri, required: false, maxLength: 2000, title: "Anchor image", description: "A public image of your own anchor. Blank: the agent's, else a generated made-up anchor.", default: "${parameters.anchor_image_url}" }
+  max_fal_usd: { type: number, required: false, minimum: 0, title: "Your ceiling on fal (USD)", description: "Optional. Blank: the agent's (none unless set). Set one and a show whose plan costs more is refused before any paid call. A full show is about $3. The ceiling counts fal's own prices, so a run on AgentRun Cloud can be charged more than it.", default: "${parameters.max_fal_usd}" }
+  plan: { type: string, required: false, enum: [full, short, voice-only], title: "Plan", description: "How much of the anchor is animated. Blank: the agent's (full unless set).", default: "${parameters.plan}" }
 # The $1,000 accident guard, not a tuned number: it stops a runaway run. What a show costs is its plan's price on fal
 # (about $3 on the full plan) plus the model's share of a research, nine scripts and a nine-scene film; a ceiling of
 # your own is max_fal_usd.

@@ -284,6 +284,10 @@ test("builds the fixture into pages that pass the checker", async () => {
     assert.match(page, /<script src="\/assets\/template-prompt\.js\?v=[a-f0-9]+" defer><\/script>/);
     assert.match(readFileSync(join(out, "templates", "sample-watch.md"), "utf8"), /### Install with your agent[\s\S]*Pinned template source: github:Parcha-ai\/agentrun-templates\/templates\/sample-watch@/);
     assert.match(page, /npx @parcha\/agentrun template install github:Parcha-ai\/agentrun-templates\/templates\/sample-watch@[0-9a-f]{40} --trust/);
+    // An input that starts at a setup answer says so, never its placeholder.
+    assert.match(page, /<code>topic<\/code>[\s\S]*?<span class="meta">Default: set at install \(<code>topic<\/code>\)\.<\/span>/);
+    assert.match(readFileSync(join(out, "templates", "sample-watch.md"), "utf8"), /\| `topic` \|[^\n]*Default: set at install \(`topic`\)\./);
+    assert.doesNotMatch(page, /Default: <code>\$\{parameters\./);
     assert.match(page, /<code>company<\/code>/);
     assert.match(page, /integer, 1 to 50/);
     assert.doesNotMatch(page, /median|\$0\.084|Cost per run/, "no cost on a template page");

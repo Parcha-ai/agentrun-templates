@@ -13,7 +13,7 @@ model: { tier: balanced }
 effort: medium
 tools: [web_search, web_fetch, read]
 inputs:
-  tickers: { type: array, items: { type: string }, required: false, title: "Tickers for this run", description: "Cover these tickers or company names instead of the setup's list. At most 30." }
+  tickers: { type: array, items: { type: string }, required: false, title: "Tickers for this run", description: "Cover these tickers or company names instead of the setup's list. At most 30.", default: "${parameters.tickers}" }
   focus: { type: string, required: false, maxLength: 300, title: "Focus", description: "A one-off angle for this run, such as \"capex and data-center revenue\"." }
 parameters:
   tickers: { type: array, items: { type: string }, description: "the companies to watch, one ticker or name per item (\"AAPL\", \"MSFT\", \"Nestle\"). Add the exchange when a ticker is ambiguous (\"SHEL.L\"). At most 30 items" }

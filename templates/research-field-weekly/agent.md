@@ -18,8 +18,8 @@ parameters:
   cron: { type: string, format: cron, default: "0 7 * * 1", required: false, description: "when the edition is written, as a cron line (minute hour day-of-month month day-of-week): Monday 07:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  field: { type: string, minLength: 2, maxLength: 200, title: "Research field", description: "As a colleague would name it.", examples: ["Single-cell RNA sequencing methods"] }
-  focus: { type: string, required: false, maxLength: 300, title: "Subtopics to weigh most", description: "Blank: the whole field." }
+  field: { type: string, minLength: 2, maxLength: 200, title: "Research field", description: "As a colleague would name it.", examples: ["Single-cell RNA sequencing methods"], default: "${parameters.field}" }
+  focus: { type: string, required: false, maxLength: 300, title: "Subtopics to weigh most", description: "Blank: the whole field.", default: "${parameters.focus}" }
 budget: { per_run_usd: 2.00 }
 learning: true
 # Runs unattended on a schedule: no tool asks. It has no write tool.

@@ -20,9 +20,9 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the report runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  tickers: { type: array, items: { type: string, minLength: 1, maxLength: 10 }, title: "Tickers", description: "One to ten US tickers.", examples: [["AAPL", "NVDA"]] }
-  significant_buy_usd: { type: integer, required: false, minimum: 0, title: "Significant buy (USD)", description: "Blank: 100000." }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 31, title: "Days to look back", description: "Used when there is no earlier run. Blank: 7." }
+  tickers: { type: array, items: { type: string, minLength: 1, maxLength: 10 }, title: "Tickers", description: "One to ten US tickers.", examples: [["AAPL", "NVDA"]], default: "${parameters.tickers}" }
+  significant_buy_usd: { type: integer, required: false, minimum: 0, title: "Significant buy (USD)", description: "Blank: 100000.", default: "${parameters.significant_buy_usd}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 31, title: "Days to look back", description: "Used when there is no earlier run. Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended on a schedule: no tool asks. It has no write tool; each monid call is paid from the owner's monid wallet.

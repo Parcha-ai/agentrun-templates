@@ -20,10 +20,10 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the digest runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  industry: { type: string, minLength: 2, maxLength: 200, title: "Your industry", description: "The kind of firm whose enforcement exposure you share.", examples: ["US broker-dealers"] }
-  regulators: { type: array, items: { type: string }, required: false, title: "Regulators or jurisdictions", description: "Blank: the main enforcers for the industry.", examples: [["SEC", "FINRA", "FinCEN"]] }
-  focus: { type: string, required: false, maxLength: 120, title: "Focus area", description: "One theme to narrow to. Blank: every theme.", examples: ["AML"] }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7." }
+  industry: { type: string, minLength: 2, maxLength: 200, title: "Your industry", description: "The kind of firm whose enforcement exposure you share.", examples: ["US broker-dealers"], default: "${parameters.industry}" }
+  regulators: { type: array, items: { type: string }, required: false, title: "Regulators or jurisdictions", description: "Blank: the main enforcers for the industry.", examples: [["SEC", "FINRA", "FinCEN"]], default: "${parameters.regulators}" }
+  focus: { type: string, required: false, maxLength: 120, title: "Focus area", description: "One theme to narrow to. Blank: every theme.", examples: ["AML"], default: "${parameters.focus}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its job runs on a schedule): no tool asks. It has no write tool.

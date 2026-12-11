@@ -20,10 +20,10 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the log runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  platforms: { type: array, items: { type: string }, title: "Platforms and APIs", description: "What to check, up to 20. The schedule passes your saved list; a run by hand can check others.", examples: [["Stripe API", "OpenAI API", "Vercel"]] }
-  usage: { type: string, required: false, maxLength: 400, title: "How you use them", description: "Your stack, products and markets, in a sentence. Blank: every material change.", examples: ["Node backend on Vercel, Stripe Checkout and Billing, EU and US customers"] }
-  emphasize: { type: string, required: false, maxLength: 200, title: "Change types to rank first", description: "Blank: breaking changes with deadlines first." }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7." }
+  platforms: { type: array, items: { type: string }, title: "Platforms and APIs", description: "What to check, up to 20. The schedule passes your saved list; a run by hand can check others.", examples: [["Stripe API", "OpenAI API", "Vercel"]], default: "${parameters.platforms}" }
+  usage: { type: string, required: false, maxLength: 400, title: "How you use them", description: "Your stack, products and markets, in a sentence. Blank: every material change.", examples: ["Node backend on Vercel, Stripe Checkout and Billing, EU and US customers"], default: "${parameters.usage}" }
+  emphasize: { type: string, required: false, maxLength: 200, title: "Change types to rank first", description: "Blank: breaking changes with deadlines first.", default: "${parameters.emphasize}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 60, title: "Days to look back", description: "Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 1.50 }
 learning: true
 # Runs unattended (its job runs on a schedule): no tool asks. It has no write tool.

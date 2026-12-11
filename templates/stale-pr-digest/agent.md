@@ -42,7 +42,7 @@ parameters:
   cron: { type: string, format: cron, default: "0 9 * * 1", required: false, description: "when the digest runs, as a cron line (minute hour day-of-month month day-of-week): Monday 09:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  stale_days: { type: integer, required: false, minimum: 1, maximum: 90, title: "Days before a PR counts as stale", description: "The schedule passes your saved setting. Blank: 3.", examples: [3] }
+  stale_days: { type: integer, required: false, minimum: 1, maximum: 90, title: "Days before a PR counts as stale", description: "The schedule passes your saved setting. Blank: 3.", examples: [3], default: "${parameters.stale_days}" }
 budget: { per_run_usd: 0.60 }
 learning: true
 # Suggested: never, so the scheduled post goes out unattended. The owner makes that choice at install; under ask the

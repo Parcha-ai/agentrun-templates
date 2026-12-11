@@ -19,9 +19,9 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the edition is written, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  company: { type: string, minLength: 2, maxLength: 160, title: "Your company", description: "Your company, with its website when it has one.", examples: ["Ledgerly (ledgerly.example)"] }
-  audience: { type: string, minLength: 2, maxLength: 300, title: "Your audience", description: "Who you market to.", examples: ["Finance teams at mid-size US companies"] }
-  focus: { type: string, required: false, maxLength: 300, title: "Themes to weigh most", description: "Blank: anything this audience cares about this week." }
+  company: { type: string, minLength: 2, maxLength: 160, title: "Your company", description: "Your company, with its website when it has one.", examples: ["Ledgerly (ledgerly.example)"], default: "${parameters.company}" }
+  audience: { type: string, minLength: 2, maxLength: 300, title: "Your audience", description: "Who you market to.", examples: ["Finance teams at mid-size US companies"], default: "${parameters.audience}" }
+  focus: { type: string, required: false, maxLength: 300, title: "Themes to weigh most", description: "Blank: anything this audience cares about this week.", default: "${parameters.focus}" }
 budget: { per_run_usd: 2.00 }
 learning: true
 # Runs unattended on a schedule: no tool asks. It has no write tool.

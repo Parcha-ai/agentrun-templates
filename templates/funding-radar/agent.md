@@ -22,11 +22,11 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the radar runs, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  sectors: { type: array, items: { type: string, minLength: 2, maxLength: 60 }, title: "Sectors", description: "One to five, as Fundable names industries.", examples: [["fintech"], ["climate tech", "energy storage"]] }
-  stages: { type: array, items: { type: string, enum: [pre_seed, seed, series_a, series_b, series_c, growth] }, required: false, title: "Stages", description: "Blank: every stage." }
-  max_rounds: { type: integer, required: false, minimum: 1, maximum: 25, title: "Most rounds to read", description: "Each costs $0.06. Blank: 8." }
-  min_amount_usd: { type: integer, required: false, minimum: 0, title: "Smallest round (USD)" }
-  lookback_days: { type: integer, required: false, minimum: 1, maximum: 31, title: "Days to look back", description: "Used when there is no earlier run. Blank: 7." }
+  sectors: { type: array, items: { type: string, minLength: 2, maxLength: 60 }, title: "Sectors", description: "One to five, as Fundable names industries.", examples: [["fintech"], ["climate tech", "energy storage"]], default: "${parameters.sectors}" }
+  stages: { type: array, items: { type: string, enum: [pre_seed, seed, series_a, series_b, series_c, growth] }, required: false, title: "Stages", description: "Blank: every stage.", default: "${parameters.stages}" }
+  max_rounds: { type: integer, required: false, minimum: 1, maximum: 25, title: "Most rounds to read", description: "Each costs $0.06. Blank: 8.", default: "${parameters.max_rounds}" }
+  min_amount_usd: { type: integer, required: false, minimum: 0, title: "Smallest round (USD)", default: "${parameters.min_amount_usd}" }
+  lookback_days: { type: integer, required: false, minimum: 1, maximum: 31, title: "Days to look back", description: "Used when there is no earlier run. Blank: 7.", default: "${parameters.lookback_days}" }
 budget: { per_run_usd: 2.00 }
 learning: true
 # Runs unattended on a schedule: no tool asks. It has no write tool; each monid call is paid from the owner's monid wallet.

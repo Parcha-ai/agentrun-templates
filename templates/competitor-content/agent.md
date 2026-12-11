@@ -19,9 +19,9 @@ parameters:
   cron: { type: string, format: cron, default: "0 8 * * 1", required: false, description: "when the edition is written, as a cron line (minute hour day-of-month month day-of-week): Monday 08:00 unless you set it" }
   timezone: { type: string, format: timezone, default: UTC, required: false, description: "the IANA time zone the cron line is read in (Europe/Madrid, America/New_York): UTC unless you set it" }
 inputs:
-  competitors: { type: array, items: { type: string }, title: "Competitors", description: "Names with their blog, channel or newsletter URL, up to 15. The schedule passes your saved list.", examples: [["Payflow (payflow.example/blog)", "Billcraft (youtube.example/@billcraft)"]] }
-  channel: { type: string, minLength: 2, maxLength: 200, title: "Platform and niche", description: "Where to look and in what niche.", examples: ["Company blogs and YouTube on AP automation"] }
-  your_outlet: { type: string, required: false, maxLength: 300, title: "Your outlet and audience", description: "Blank: gaps are framed for a new entrant." }
+  competitors: { type: array, items: { type: string }, title: "Competitors", description: "Names with their blog, channel or newsletter URL, up to 15. The schedule passes your saved list.", examples: [["Payflow (payflow.example/blog)", "Billcraft (youtube.example/@billcraft)"]], default: "${parameters.competitors}" }
+  channel: { type: string, minLength: 2, maxLength: 200, title: "Platform and niche", description: "Where to look and in what niche.", examples: ["Company blogs and YouTube on AP automation"], default: "${parameters.channel}" }
+  your_outlet: { type: string, required: false, maxLength: 300, title: "Your outlet and audience", description: "Blank: gaps are framed for a new entrant.", default: "${parameters.your_outlet}" }
 budget: { per_run_usd: 2.00 }
 learning: true
 # Runs unattended on a schedule: no tool asks. It has no write tool.
