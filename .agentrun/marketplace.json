@@ -1251,6 +1251,17 @@
         "kling"
       ],
       "summary": "Turns one photo of your product into lifestyle shots, the best three remade in four ad sizes. Uses paid fal models."
+    },
+    {
+      "name": "find-the-10x",
+      "source": "./templates/find-the-10x",
+      "category": "engineering",
+      "tags": [
+        "performance",
+        "benchmarking",
+        "neon"
+      ],
+      "summary": "Give Neon a slow workflow. Get a measured before-and-after, a patch you can review, and the benchmark to reproduce it."
     }
   ]
 }
