@@ -6,7 +6,7 @@ description: Turn a brief and optional media into a finished MP4 and an editable
 license: Apache-2.0
 author: { name: Parcha Labs }
 repository: https://github.com/Parcha-ai/agentrun-templates
-category: media
+category: marketing
 tags: [video, hyperframes, motion-graphics, html]
 harness: [pi, claude-agent, codex]
 model: { tier: balanced }
