@@ -2,7 +2,7 @@
 name: issue-pickup-check
 display_name: "Issue pickup check: ${parameters.owner}/${parameters.repo}"
 version: 0.1.0
-description: Before you, a contributor or a coding agent start on a GitHub issue, checks whether someone is already on it. For up to 10 issues in one repository it reads each issue, its comments and the repository's pull requests, and answers per issue free, claimed, stale claim, assigned, open pull request, fixed or closed, each with the links that show it. An open issue with no assignee often already has a pull request that names it, or a comment saying "I'm on it"; this finds both. It only reads GitHub, through Composio's GitHub toolkit, and writes nothing.
+description: Before you, a contributor or a coding agent start on a GitHub issue, checks whether someone is already on it. For up to 10 issues in one repository it reads each issue, its comments and the repository's pull requests, and answers per issue free, claimed, stale claim, assigned, open pull request, partly done, fixed or closed, each with the links that show it. An open issue with no assignee often already has a pull request that names it, or a comment saying "I'm on it"; this finds both. It only reads GitHub, through Composio's GitHub toolkit, and writes nothing.
 license: Apache-2.0
 author: { name: Shubham Arora }
 repository: https://github.com/Parcha-ai/agentrun-templates

@@ -40,6 +40,7 @@
           "url",
           "verdict",
           "pickable",
+          "complete",
           "reason",
           "evidence"
         ],
@@ -65,9 +66,14 @@
               "stale_claim",
               "assigned",
               "open_pr",
+              "partly_done",
               "fixed",
               "closed"
             ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "false when a read limit left comments or older pull requests unread"
           },
           "pickable": {
             "enum": [
@@ -90,8 +96,7 @@
               "additionalProperties": false,
               "required": [
                 "kind",
-                "url",
-                "at"
+                "url"
               ],
               "properties": {
                 "kind": {
@@ -111,7 +116,8 @@
                 },
                 "at": {
                   "type": "string",
-                  "format": "date-time"
+                  "format": "date-time",
+                  "description": "when it happened, where GitHub gives it; left out for an assignee, whose assignment date the issue does not carry"
                 },
                 "who": {
                   "type": "string",
