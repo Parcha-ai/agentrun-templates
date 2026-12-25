@@ -14,7 +14,7 @@ effort: medium
 tools: [read, web_search, web_fetch]
 inputs:
   company: { type: string, title: "Company", minLength: 2, maxLength: 160, description: "The one company to research.", examples: ["Quillforge"] }
-  website: { type: string, format: uri, title: "Company website", description: "Its main site. This is how the brief tells it apart from companies with a similar name.", examples: ["https://quillforge.example"] }
+  website: { type: string, title: "Company website", minLength: 4, maxLength: 300, description: "Its main site, as a bare domain or a full address (stripe.com or https://stripe.com). This is how the brief tells it apart from companies with a similar name.", examples: ["https://quillforge.example"] }
   lens: { type: string, title: "Your lens", enum: [selling, customer_review, competing, investing, swot], description: "What you are doing with the brief. It sets the emphasis and the closing section: selling (buying signals and decision makers), customer_review (results, risk and expansion for an account you already have), competing (positioning and reviews), investing (market, traction, team, first-call questions), swot (evidence for each quadrant)." }
   your_company: { type: string, required: false, title: "Your company or offer", maxLength: 600, description: "What you sell or who you are, in a sentence or two. It sharpens the closing section. Blank: the closing section is written for a generic reader and says so.", examples: ["We sell a spend-analytics tool to mid-market finance teams."] }
   focus: { type: string, required: false, title: "A specific angle", maxLength: 300, description: "A product line, region or upcoming event to weigh most.", examples: ["The EMEA business"] }

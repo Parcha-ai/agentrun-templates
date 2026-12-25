@@ -39,7 +39,8 @@ unfinished step in `gaps`.
 
 ### 1. Identity
 
-Read `website` first: its legal footer, about page and terms usually name the legal entity and headquarters. Use a
+Read `website` first: its legal footer, about page and terms usually name the legal entity and headquarters. A value
+with no scheme is read as `https://` followed by the value. Use a
 registry (`SOURCES.md`) to separate similarly named firms. List same-name candidates with what tells them apart and put
 the rejected ones in `rejected_candidates`. The website decides: the company is the one that owns that domain. If the
 website is dead or wrong, take the likeliest match, say so in `identity_note`, and lower your claims to match.
