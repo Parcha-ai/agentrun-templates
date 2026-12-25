@@ -174,6 +174,19 @@
       "summary": "Labels each new GitHub issue, links likely duplicates and asks the author for what's missing."
     },
     {
+      "name": "issue-pickup-check",
+      "source": "./templates/issue-pickup-check",
+      "category": "engineering",
+      "tags": [
+        "github",
+        "issues",
+        "open-source",
+        "contributors",
+        "coding-agents"
+      ],
+      "summary": "Before you or a coding agent start on an issue, checks whether someone already has a pull request, an assignment or a claim on it."
+    },
+    {
       "name": "linear-sprint-check",
       "source": "./templates/linear-sprint-check",
       "category": "engineering",

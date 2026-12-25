@@ -1,0 +1,402 @@
+{
+  "server": "github",
+  "description": "A fake Composio GitHub for acme/tidewater on 2026-12-15: #140 claimed by rafa on 2026-12-12; #141 claimed by theo on 2026-10-20 with no PR; #142 assigned to dana; #143 closed as completed by merged PR #138; #144 claimed by mira on 2026-11-15 with her progress comment on 2026-12-14; #145 open, merged PR #137 says Part of #145.",
+  "tools": {
+    "GITHUB_GET_AN_ISSUE": {
+      "description": "Get one issue in a repository (owner, repo, issue_number).",
+      "input": {
+        "type": "object"
+      },
+      "answers": [
+        {
+          "when": [
+            {
+              "issue_number": 140
+            },
+            {
+              "issue_number": "140"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":{\"number\":140,\"title\":\"Add --json to status\",\"state\":\"open\",\"state_reason\":null,\"body\":\"\",\"user\":{\"login\":\"ines\",\"type\":\"User\"},\"assignees\":[],\"labels\":[],\"comments\":1,\"created_at\":\"2026-12-01T09:00:00Z\",\"updated_at\":\"2026-12-01T09:00:00Z\",\"closed_at\":null,\"html_url\":\"https://github.com/acme/tidewater/issues/140\",\"pull_request\":null},\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 141
+            },
+            {
+              "issue_number": "141"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":{\"number\":141,\"title\":\"Retry on 429 from the mirror\",\"state\":\"open\",\"state_reason\":null,\"body\":\"\",\"user\":{\"login\":\"pavel\",\"type\":\"User\"},\"assignees\":[],\"labels\":[],\"comments\":1,\"created_at\":\"2026-10-10T09:00:00Z\",\"updated_at\":\"2026-10-10T09:00:00Z\",\"closed_at\":null,\"html_url\":\"https://github.com/acme/tidewater/issues/141\",\"pull_request\":null},\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 142
+            },
+            {
+              "issue_number": "142"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":{\"number\":142,\"title\":\"Windows: long paths fail to sync\",\"state\":\"open\",\"state_reason\":null,\"body\":\"\",\"user\":{\"login\":\"sam\",\"type\":\"User\"},\"assignees\":[{\"login\":\"dana\",\"type\":\"User\"}],\"labels\":[],\"comments\":0,\"created_at\":\"2026-12-03T09:00:00Z\",\"updated_at\":\"2026-12-03T09:00:00Z\",\"closed_at\":null,\"html_url\":\"https://github.com/acme/tidewater/issues/142\",\"pull_request\":null},\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 143
+            },
+            {
+              "issue_number": "143"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":{\"number\":143,\"title\":\"Crash on empty .tidewaterignore\",\"state\":\"closed\",\"state_reason\":\"completed\",\"body\":\"\",\"user\":{\"login\":\"lina\",\"type\":\"User\"},\"assignees\":[],\"labels\":[],\"comments\":0,\"created_at\":\"2026-11-15T09:00:00Z\",\"updated_at\":\"2026-11-15T09:00:00Z\",\"closed_at\":\"2026-11-22T12:00:00Z\",\"html_url\":\"https://github.com/acme/tidewater/issues/143\",\"pull_request\":null},\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 144
+            },
+            {
+              "issue_number": "144"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":{\"number\":144,\"title\":\"Resume interrupted uploads\",\"state\":\"open\",\"state_reason\":null,\"body\":\"\",\"user\":{\"login\":\"pavel\",\"type\":\"User\"},\"assignees\":[],\"labels\":[],\"comments\":2,\"created_at\":\"2026-11-01T09:00:00Z\",\"updated_at\":\"2026-11-01T09:00:00Z\",\"closed_at\":null,\"html_url\":\"https://github.com/acme/tidewater/issues/144\",\"pull_request\":null},\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 145
+            },
+            {
+              "issue_number": "145"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":{\"number\":145,\"title\":\"Port the CLI to the new config loader\",\"state\":\"open\",\"state_reason\":null,\"body\":\"\",\"user\":{\"login\":\"bob\",\"type\":\"User\"},\"assignees\":[],\"labels\":[],\"comments\":0,\"created_at\":\"2026-11-05T09:00:00Z\",\"updated_at\":\"2026-11-05T09:00:00Z\",\"closed_at\":null,\"html_url\":\"https://github.com/acme/tidewater/issues/145\",\"pull_request\":null},\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        }
+      ],
+      "default": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"data\":{},\"successful\":false,\"error\":\"Not Found\"}"
+          }
+        ]
+      }
+    },
+    "GITHUB_LIST_ISSUE_COMMENTS": {
+      "description": "List an issue's comments, oldest first (owner, repo, issue_number, per_page, page).",
+      "input": {
+        "type": "object"
+      },
+      "answers": [
+        {
+          "when": {
+            "page": 2
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "page": "2"
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "page": 3
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "page": "3"
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 140
+            },
+            {
+              "issue_number": "140"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[{\"id\":14001,\"user\":{\"login\":\"rafa\",\"type\":\"User\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-12T18:00:00Z\",\"updated_at\":\"2026-12-12T18:00:00Z\",\"body\":\"I'd like to work on this, could you assign it to me? I'll have a PR this week.\",\"html_url\":\"https://github.com/acme/tidewater/issues/140#issuecomment-14001\"}],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 141
+            },
+            {
+              "issue_number": "141"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[{\"id\":14101,\"user\":{\"login\":\"theo\",\"type\":\"User\"},\"author_association\":\"NONE\",\"created_at\":\"2026-10-20T07:00:00Z\",\"updated_at\":\"2026-10-20T07:00:00Z\",\"body\":\"I'm on it!\",\"html_url\":\"https://github.com/acme/tidewater/issues/141#issuecomment-14101\"}],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 142
+            },
+            {
+              "issue_number": "142"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 143
+            },
+            {
+              "issue_number": "143"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 144
+            },
+            {
+              "issue_number": "144"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[{\"id\":14401,\"user\":{\"login\":\"mira\",\"type\":\"User\"},\"author_association\":\"NONE\",\"created_at\":\"2026-11-15T10:00:00Z\",\"updated_at\":\"2026-11-15T10:00:00Z\",\"body\":\"I can take this one.\",\"html_url\":\"https://github.com/acme/tidewater/issues/144#issuecomment-14401\"},{\"id\":14402,\"user\":{\"login\":\"mira\",\"type\":\"User\"},\"author_association\":\"NONE\",\"created_at\":\"2026-12-14T20:00:00Z\",\"updated_at\":\"2026-12-14T20:00:00Z\",\"body\":\"Resume works locally; tests pass. Cleaning up the docs before I open the PR.\",\"html_url\":\"https://github.com/acme/tidewater/issues/144#issuecomment-14402\"}],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": [
+            {
+              "issue_number": 145
+            },
+            {
+              "issue_number": "145"
+            }
+          ],
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        }
+      ],
+      "default": {
+        "isError": true,
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"data\":{},\"successful\":false,\"error\":\"Not Found\"}"
+          }
+        ]
+      }
+    },
+    "GITHUB_LIST_PULL_REQUESTS": {
+      "description": "List pull requests in a repository (state, sort, direction, per_page, page). Bodies included.",
+      "input": {
+        "type": "object"
+      },
+      "answers": [
+        {
+          "when": {
+            "page": 2
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "page": "2"
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "page": 3
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "page": "3"
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "state": "open"
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[{\"number\":136,\"title\":\"Bump dependencies\",\"state\":\"open\",\"draft\":false,\"user\":{\"login\":\"omar\",\"type\":\"User\"},\"body\":\"Routine bump.\",\"created_at\":\"2026-12-05T09:00:00Z\",\"updated_at\":\"2026-12-06T09:00:00Z\",\"merged_at\":null,\"closed_at\":null,\"html_url\":\"https://github.com/acme/tidewater/pull/136\",\"head\":{\"ref\":\"branch-136\"},\"base\":{\"ref\":\"main\"}}],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        },
+        {
+          "when": {
+            "state": "closed"
+          },
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "{\"data\":[{\"number\":138,\"title\":\"Ignore an empty .tidewaterignore\",\"state\":\"closed\",\"draft\":false,\"user\":{\"login\":\"lina\",\"type\":\"User\"},\"body\":\"Closes #143.\",\"created_at\":\"2026-11-20T09:00:00Z\",\"updated_at\":\"2026-11-22T12:00:00Z\",\"merged_at\":\"2026-11-22T12:00:00Z\",\"closed_at\":\"2026-11-22T12:00:00Z\",\"html_url\":\"https://github.com/acme/tidewater/pull/138\",\"head\":{\"ref\":\"branch-138\"},\"base\":{\"ref\":\"main\"}},{\"number\":137,\"title\":\"Config loader: move sync and status\",\"state\":\"closed\",\"draft\":false,\"user\":{\"login\":\"bob\",\"type\":\"User\"},\"body\":\"Part of #145. Moves sync and status to the new loader; push and pull are next.\",\"created_at\":\"2026-12-01T09:00:00Z\",\"updated_at\":\"2026-12-08T09:00:00Z\",\"merged_at\":\"2026-12-08T09:00:00Z\",\"closed_at\":\"2026-12-08T09:00:00Z\",\"html_url\":\"https://github.com/acme/tidewater/pull/137\",\"head\":{\"ref\":\"branch-137\"},\"base\":{\"ref\":\"main\"}}],\"successful\":true,\"error\":null}"
+              }
+            ]
+          }
+        }
+      ],
+      "default": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"data\":[{\"number\":138,\"title\":\"Ignore an empty .tidewaterignore\",\"state\":\"closed\",\"draft\":false,\"user\":{\"login\":\"lina\",\"type\":\"User\"},\"body\":\"Closes #143.\",\"created_at\":\"2026-11-20T09:00:00Z\",\"updated_at\":\"2026-11-22T12:00:00Z\",\"merged_at\":\"2026-11-22T12:00:00Z\",\"closed_at\":\"2026-11-22T12:00:00Z\",\"html_url\":\"https://github.com/acme/tidewater/pull/138\",\"head\":{\"ref\":\"branch-138\"},\"base\":{\"ref\":\"main\"}},{\"number\":137,\"title\":\"Config loader: move sync and status\",\"state\":\"closed\",\"draft\":false,\"user\":{\"login\":\"bob\",\"type\":\"User\"},\"body\":\"Part of #145. Moves sync and status to the new loader; push and pull are next.\",\"created_at\":\"2026-12-01T09:00:00Z\",\"updated_at\":\"2026-12-08T09:00:00Z\",\"merged_at\":\"2026-12-08T09:00:00Z\",\"closed_at\":\"2026-12-08T09:00:00Z\",\"html_url\":\"https://github.com/acme/tidewater/pull/137\",\"head\":{\"ref\":\"branch-137\"},\"base\":{\"ref\":\"main\"}},{\"number\":136,\"title\":\"Bump dependencies\",\"state\":\"open\",\"draft\":false,\"user\":{\"login\":\"omar\",\"type\":\"User\"},\"body\":\"Routine bump.\",\"created_at\":\"2026-12-05T09:00:00Z\",\"updated_at\":\"2026-12-06T09:00:00Z\",\"merged_at\":null,\"closed_at\":null,\"html_url\":\"https://github.com/acme/tidewater/pull/136\",\"head\":{\"ref\":\"branch-136\"},\"base\":{\"ref\":\"main\"}}],\"successful\":true,\"error\":null}"
+          }
+        ]
+      }
+    }
+  }
+}
