@@ -7,6 +7,7 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
+import { isIP } from "node:net";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 
@@ -146,6 +147,41 @@ export function siteHandler({ root, dev = false }) {
   };
 }
 
-export function siteServer(options) {
-  return createServer(siteHandler(options));
+/** One request as one line of JSON: when, method, path without its query string, status, time taken and the
+ *  client's address. `client_ip` is X-Envoy-External-Address, which the host's edge sets on every public request over
+ *  any value the client sent. `cf_ip_claim` is CF-Connecting-IP, which any client can write, so it is only a claim.
+ *  Each is null when its header is missing or is not one address. No other header is recorded. */
+export function accessLine(req, res, startedAt, now = Date.now()) {
+  return JSON.stringify({
+    time: new Date(now).toISOString(),
+    method: req.method,
+    path: pathOf(req.url),
+    status: res.headersSent ? res.statusCode : null,
+    ms: now - startedAt,
+    client_ip: address(req.headers["x-envoy-external-address"]),
+    cf_ip_claim: address(req.headers["cf-connecting-ip"]),
+  });
+}
+
+/** A request target's path as the client sent it, without its query string. A full URL's scheme, user and host are
+ *  dropped, and null stands for one that is not valid. */
+function pathOf(target = "/") {
+  const path = target.startsWith("/") ? target.split(/[?#]/, 1)[0] : URL.parse(target)?.pathname;
+  return path?.slice(0, 512) ?? null;
+}
+
+function address(value) {
+  return typeof value === "string" && isIP(value.trim()) ? value.trim() : null;
+}
+
+/** The site's server. `log` takes one access line per request, once its response has ended or its client has left. */
+export function siteServer({ log, ...options }) {
+  const handle = siteHandler(options);
+  return createServer((req, res) => {
+    if (log) {
+      const startedAt = Date.now();
+      res.once("close", () => log(accessLine(req, res, startedAt)));
+    }
+    return handle(req, res);
+  });
 }

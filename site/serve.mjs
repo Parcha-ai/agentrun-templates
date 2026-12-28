@@ -14,6 +14,6 @@ const root = resolve(values.dir ?? join(here, "dist"));
 const host = values.host ?? "127.0.0.1";
 const port = Number(values.port ?? 7420);
 
-const server = siteServer({ root, dev: !values.prod });
+const server = siteServer({ root, dev: !values.prod, log: (line) => process.stdout.write(`${line}\n`) });
 server.listen(port, host, () => process.stdout.write(`serving ${root} on http://${host}:${port}/\n`));
 for (const signal of ["SIGTERM", "SIGINT"]) process.on(signal, () => server.close(() => process.exit(0)));

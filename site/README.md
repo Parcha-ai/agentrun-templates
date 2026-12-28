@@ -144,4 +144,6 @@ engine indexes the page and not a second copy of its text. Pages, `/llms.txt` an
 
 Pages are cached 5 minutes, and `/assets/` and sample media a day (CSS and JS carry a `?v=` of their content). It
 answers GET and HEAD only, streams files, and answers a single `Range: bytes=` with 206 or 416, which Safari needs
-to play video and audio. `.github/workflows/site.yml` runs the same tests, build and check on every pull request and deploys nothing.
+to play video and audio. Each request writes one JSON line to stdout: time, method, path without its query string, status,
+milliseconds, `client_ip` and `cf_ip_claim`. `client_ip` is `X-Envoy-External-Address`, which the host's edge sets over any
+value the client sent. `cf_ip_claim` is `CF-Connecting-IP`, which any client can write. No other header is logged. `.github/workflows/site.yml` runs the same tests, build and check on every pull request and deploys nothing.
