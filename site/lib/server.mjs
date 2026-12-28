@@ -146,8 +146,10 @@ export function siteHandler({ root, dev = false }) {
   };
 }
 
-/** One request as one line of JSON: when, method, path without its query string, status, time taken and the client's
- *  address as Cloudflare states it (null without that header). No other header is recorded. */
+/** One request as one line of JSON: when, method, path without its query string, status, time taken and the
+ *  client's address. `client_ip` is X-Envoy-External-Address, which the host's edge sets on every public request over
+ *  any value the client sent. `cf_ip_claim` is CF-Connecting-IP, which any client can write, so it is only a claim.
+ *  Each is null when its header is missing or is not one address. No other header is recorded. */
 export function accessLine(req, res, startedAt, now = Date.now()) {
   return JSON.stringify({
     time: new Date(now).toISOString(),
@@ -155,11 +157,12 @@ export function accessLine(req, res, startedAt, now = Date.now()) {
     path: (req.url ?? "/").split(/[?#]/, 1)[0].slice(0, 512),
     status: res.headersSent ? res.statusCode : null,
     ms: now - startedAt,
-    client_ip: clientAddress(req.headers["cf-connecting-ip"]),
+    client_ip: address(req.headers["x-envoy-external-address"]),
+    cf_ip_claim: address(req.headers["cf-connecting-ip"]),
   });
 }
 
-function clientAddress(value) {
+function address(value) {
   return typeof value === "string" && isIP(value.trim()) ? value.trim() : null;
 }
 
