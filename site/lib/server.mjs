@@ -112,7 +112,8 @@ export function siteHandler({ root, dev = false }) {
       res.end(req.method === "HEAD" ? undefined : body);
     };
     if (req.method !== "GET" && req.method !== "HEAD") return send(405, { allow: "GET, HEAD", "content-type": "text/plain; charset=utf-8" }, "method not allowed\n");
-    const url = new URL(req.url ?? "/", "http://localhost");
+    const url = URL.parse(req.url ?? "/", "http://localhost");
+    if (!url) return send(400, { "content-type": "text/plain; charset=utf-8" }, "bad request\n");
     if (!url.pathname.endsWith("/") && !extname(url.pathname) && (await find(`${url.pathname}/`))) {
       return send(301, { location: `${url.pathname}/${url.search}` });
     }
