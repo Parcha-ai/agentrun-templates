@@ -154,12 +154,17 @@ export function accessLine(req, res, startedAt, now = Date.now()) {
   return JSON.stringify({
     time: new Date(now).toISOString(),
     method: req.method,
-    path: (req.url ?? "/").split(/[?#]/, 1)[0].slice(0, 512),
+    path: pathOf(req.url),
     status: res.headersSent ? res.statusCode : null,
     ms: now - startedAt,
     client_ip: address(req.headers["x-envoy-external-address"]),
     cf_ip_claim: address(req.headers["cf-connecting-ip"]),
   });
+}
+
+/** A request target's path alone: a full URL's scheme, user and host are dropped, and null stands for no valid URL. */
+function pathOf(target) {
+  return URL.parse(target ?? "/", "http://localhost")?.pathname.slice(0, 512) ?? null;
 }
 
 function address(value) {

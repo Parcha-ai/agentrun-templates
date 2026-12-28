@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { siteServer } from "../lib/server.mjs";
+import { accessLine, siteServer } from "../lib/server.mjs";
 
 test("each request writes one access line, without its query string or other headers", async () => {
   const root = mkdtempSync(join(tmpdir(), "site-access-log-"));
@@ -49,4 +49,12 @@ test("each request writes one access line, without its query string or other hea
     await new Promise((ok) => server.close(ok));
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the logged path is only ever a path", () => {
+  const path = (url) => JSON.parse(accessLine({ method: "GET", url, headers: {} }, { headersSent: true, statusCode: 200 }, 0)).path;
+  assert.equal(path("/templates/?a=b#c"), "/templates/");
+  assert.equal(path("http://user:private@example.com/templates/?a=b"), "/templates/");
+  assert.equal(path("http://["), null);
+  assert.equal(path(`/${"x".repeat(1000)}`).length, 512);
 });
