@@ -55,6 +55,7 @@ test("the logged path is only ever a path", () => {
   const path = (url) => JSON.parse(accessLine({ method: "GET", url, headers: {} }, { headersSent: true, statusCode: 200 }, 0)).path;
   assert.equal(path("/templates/?a=b#c"), "/templates/");
   assert.equal(path("http://user:private@example.com/templates/?a=b"), "/templates/");
+  assert.equal(path("//assets/logo.svg?v=1"), "//assets/logo.svg");
   assert.equal(path("http://["), null);
   assert.equal(path(`/${"x".repeat(1000)}`).length, 512);
 });

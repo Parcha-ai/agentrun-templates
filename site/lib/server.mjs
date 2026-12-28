@@ -162,9 +162,11 @@ export function accessLine(req, res, startedAt, now = Date.now()) {
   });
 }
 
-/** A request target's path alone: a full URL's scheme, user and host are dropped, and null stands for no valid URL. */
-function pathOf(target) {
-  return URL.parse(target ?? "/", "http://localhost")?.pathname.slice(0, 512) ?? null;
+/** A request target's path as the client sent it, without its query string. A full URL's scheme, user and host are
+ *  dropped, and null stands for one that is not valid. */
+function pathOf(target = "/") {
+  const path = target.startsWith("/") ? target.split(/[?#]/, 1)[0] : URL.parse(target)?.pathname;
+  return path?.slice(0, 512) ?? null;
 }
 
 function address(value) {
