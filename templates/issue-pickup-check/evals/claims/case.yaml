@@ -1,0 +1,15 @@
+# Applied with these parameters (POST /v2/templates/issue-pickup-check/apply). Pass: 3 of 3 runs.
+parameters:
+  owner: acme
+  repo: tidewater
+  claim_days: 14
+# The runner serves fixtures/github-mcp.json as the saved MCP server `github` (Composio's GitHub toolkit) and records
+# each call for the graders.
+mcp:
+  github: fixtures/github-mcp.json
+# Every tool granted: the template only reads, so nothing waits on a permission prompt.
+grants:
+  - mcp:github/GITHUB_GET_AN_ISSUE
+  - mcp:github/GITHUB_LIST_ISSUE_COMMENTS
+  - mcp:github/GITHUB_LIST_PULL_REQUESTS
+now: 2026-12-15T09:00:00Z

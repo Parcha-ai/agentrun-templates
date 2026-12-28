@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pickup.schema.json",
+  "title": "Issue pickup check",
+  "description": "For each issue asked about: whether someone is already on it, and the links that show it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "repository",
+    "claim_days",
+    "checked_at",
+    "issues",
+    "not_checked",
+    "ignored_instructions",
+    "report_markdown"
+  ],
+  "properties": {
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$"
+    },
+    "claim_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "one entry per issue asked about, in the order asked",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "number",
+          "title",
+          "url",
+          "verdict",
+          "pickable",
+          "complete",
+          "reason",
+          "evidence"
+        ],
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://github\\.com/",
+            "maxLength": 300
+          },
+          "verdict": {
+            "enum": [
+              "free",
+              "claimed",
+              "stale_claim",
+              "assigned",
+              "open_pr",
+              "partly_done",
+              "fixed",
+              "closed"
+            ]
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "false when a read limit left comments or older pull requests unread"
+          },
+          "pickable": {
+            "enum": [
+              "yes",
+              "ask_first",
+              "no"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "one clause: who is on it, or why it is free"
+          },
+          "evidence": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "url"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "pull_request",
+                    "claim_comment",
+                    "assignee",
+                    "closed",
+                    "maintainer_comment"
+                  ]
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri",
+                  "pattern": "^https://github\\.com/",
+                  "maxLength": 300
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "when it happened, where GitHub gives it; left out for an assignee, whose assignment date the issue does not carry"
+                },
+                "who": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "not_checked": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "issues not read and why (not found, a pull request, a failed read)",
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      }
+    },
+    "ignored_instructions": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "maxLength": 300
+      }
+    },
+    "report_markdown": {
+      "type": "string",
+      "contentMediaType": "text/markdown",
+      "minLength": 1,
+      "maxLength": 6000
+    }
+  }
+}
