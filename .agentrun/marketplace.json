@@ -1251,6 +1251,18 @@
         "kling"
       ],
       "summary": "Turns one photo of your product into lifestyle shots, the best three remade in four ad sizes. Uses paid fal models."
+    },
+    {
+      "name": "hyperframes-video",
+      "source": "./templates/hyperframes-video",
+      "category": "marketing",
+      "tags": [
+        "video",
+        "hyperframes",
+        "motion-graphics",
+        "html"
+      ],
+      "summary": "Turn a brief and optional media into a finished MP4 and an editable HTML project using HyperFrames OSS."
     }
   ]
 }
